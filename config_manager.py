@@ -1,7 +1,6 @@
 import os
 import json
 
-
 class ConfigManager:
     def __init__(self, config_path='config/settings.json'):
         self.config_path = config_path
@@ -57,14 +56,14 @@ class ConfigManager:
 
 
     # NOT TESTED YET
-    def check_features_file(self):
+    """def check_features_file(self):
         image_path = self.get_image_path()
         if image_path:
             features_file = os.path.join(image_path, "image_features.json")
             self.config["features_file"] = features_file if os.path.exists(features_file) else None
             self.save_config()
             return self.config["features_file"] is not None
-        return False
+        return False"""
 
     def update_features(self):
         # Your logic for updating features

@@ -10,7 +10,7 @@ class SystemManager:
         self.model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
         self.processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
         self.config_manager = ConfigManager()
-        self.query_manager = QueryManager()
+        self.query_manager = QueryManager(self.model, self.processor)
         self.photo_manager = PhotoManager()
 
     def load_model(self, config):
@@ -24,8 +24,10 @@ class SystemManager:
         # Load deep learning model according to config
         self.model, self.processor = self.load_model(updated_config)
         # Extract  / get features with Photo repo manager and send them to query manager
-        features = self.photo_manager.extract_features(self.model, self.processor, updated_config)
+        features = self.photo_manager.get_embeddings(updated_config.directory_path)
         # Process query with Query Manager
-        result = self.query_manager.process_query(self.model, self.processor, query_text, updated_config, features)
+        query = self.query_manager.process_query(query_text)
+        # Handle result with Query Manager
+        result = self.query_manager.handle_result(query,self.model,features,flags)
 
         return result
