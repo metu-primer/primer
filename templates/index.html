@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLIP Search</title>
+</head>
+<body>
+    <h1>CLIP Model Search</h1>
+    <form action="/predict" method="post">
+        <label for="query">Enter your query:</label><br>
+        <input type="text" id="query" name="query" required><br><br>
+        <label for="model">Select a model:</label><br>
+        <select id="model" name="model">
+            <option value="ViT-B/32">ViT-B/32</option>
+            <option value="ViT-B/16">ViT-B/16</option>
+            <option value="model3">model3</option>
+            <option value="model4">model4</option>
+            <option value="model5">model5</option> </select>
+        <button type="submit">Search</button>
+    </form>
+</body>
+</html>

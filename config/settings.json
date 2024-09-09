@@ -1,0 +1,10 @@
+{
+    "image_path": null,
+    "recent_paths": [
+        null,
+        "/test",
+        null
+    ],
+    "features_file": null,
+    "faiss_model": "IndexIVFPQ"
+}
