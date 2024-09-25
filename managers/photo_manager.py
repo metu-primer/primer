@@ -5,45 +5,17 @@ from PIL import Image
 import os
 from tqdm import tqdm
 
-# Load the model
-device = "cuda" if torch.cuda.is_available() else "cpu"
-model, preprocess = clip.load("ViT-B/32", device=device)
-
 class PhotoManager:
-
-    def get_image_embedding(self,image_path):
-        image = preprocess(Image.open(image_path)).unsqueeze(0).to(device)
-        with torch.no_grad():
-            image_features = model.encode_image(image)
-        return image_features.cpu().numpy()
+    def __init__(self):
+        # Load the model and preprocess once during initialization
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.model, self.preprocess = clip.load("ViT-B/32", device=self.device)
 
 
-    """def create_embeddings(directory_path, output_path):
-        embeddings = []
-        image_files = [f for f in os.listdir(directory_path) if os.path.isfile(os.path.join(directory_path, f))]
+    # one can use update_embeddings to update the embeddings of the images in the directory
+    # and get_embeddings to get the embeddings of the images in the directory
+
     
-        for image_file in tqdm(image_files):
-            image_path = os.path.join(directory_path, image_file)
-            embedding = get_image_embedding(image_path)
-            embeddings.append(embedding)
-    
-        embeddings_array = np.concatenate(embeddings, axis=0)
-        np.save(output_path, embeddings_array)
-        print(f"Saved embeddings to {output_path}")"""
-
-
-    def create_embeddings(self,directory_path):
-        image_files = [f for f in os.listdir(directory_path) if os.path.isfile(os.path.join(directory_path, f))]
-
-        for image_file in tqdm(image_files):
-            image_path = os.path.join(directory_path, image_file)
-            embedding = self.get_image_embedding(image_path)
-            embedding_file = os.path.splitext(image_file)[0] + ".npy"
-            embedding_path = os.path.join(directory_path, embedding_file)
-            np.save(embedding_path, embedding)
-
-        print("Embeddings created and saved successfully.")
-
 
     def update_embeddings(self, directory_path):
         # List all image files in the directory
@@ -66,8 +38,7 @@ class PhotoManager:
 
         # Create embeddings for new images
         for image_file in tqdm(new_images, desc="Creating embeddings for new images"):
-            image_path = os.path.join(directory_path,
-                                      image_file + ".jpg")  # You might need to handle different image formats
+            image_path = os.path.join(directory_path, image_file)  # Handle different image formats in the loop
             embedding = self.get_image_embedding(image_path)
             embedding_file = image_file + ".npy"
             embedding_path = os.path.join(directory_path, embedding_file)
@@ -81,8 +52,7 @@ class PhotoManager:
 
         print("Embeddings updated successfully.")
 
-
-    def get_embeddings(self,directory_path):
+    def get_embeddings(self, directory_path):
         embedding_files = [f for f in os.listdir(directory_path) if f.endswith(".npy")]
         embeddings = []
 
@@ -91,6 +61,25 @@ class PhotoManager:
             embedding = np.load(embedding_path)
             embeddings.append(embedding)
 
-        return embeddings
+        return np.concatenate(embeddings) if embeddings else np.array([])  # Return concatenated embeddings or empty array
+    
 
+    def get_image_embedding(self, image_path):
+        image = self.preprocess(Image.open(image_path)).unsqueeze(0).to(self.device)
+        with torch.no_grad():
+            image_features = self.model.encode_image(image)
+        return image_features.cpu().numpy()
 
+    
+    # Not neccesarry since we are using update_embeddings
+    def create_embeddings(self,directory_path):
+        image_files = [f for f in os.listdir(directory_path) if os.path.isfile(os.path.join(directory_path, f))]
+
+        for image_file in tqdm(image_files):
+            image_path = os.path.join(directory_path, image_file)
+            embedding = self.get_image_embedding(image_path)
+            embedding_file = os.path.splitext(image_file)[0] + ".npy"
+            embedding_path = os.path.join(directory_path, embedding_file)
+            np.save(embedding_path, embedding)
+
+        print("Embeddings created and saved successfully.")

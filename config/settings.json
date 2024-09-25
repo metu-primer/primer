@@ -1,10 +1,9 @@
 {
-    "image_path": null,
+    "image_path": "/home/username/Downloads/",
     "recent_paths": [
         null,
         "/test",
         null
     ],
-    "features_file": null,
     "faiss_model": "IndexIVFPQ"
 }
