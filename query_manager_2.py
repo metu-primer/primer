@@ -59,7 +59,7 @@ class QueryManager():
         query = self.model.encode_text(query)
         query = query.detach().cpu().numpy()
         distances, indexes = self.index.search(query, k)
-        return query
+        return distances, indexes
         
     
 
