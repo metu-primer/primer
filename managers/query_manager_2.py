@@ -27,7 +27,7 @@ class QueryManager():
         
     def set_index(self, faiss_version, image_embeddings):
         
-        dimension = image_embeddings.size(-1)
+        dimension = image_embeddings.shape[1] #.size(-1)
         
         if faiss_version == 'IndexFlatL2':
             index = faiss.IndexFlatL2(dimension)
