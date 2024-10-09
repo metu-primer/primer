@@ -4,51 +4,71 @@ from managers.config_manager import ConfigManager
 from managers.photo_manager import PhotoManager
 from managers.query_manager_2 import QueryManager
 
-def main():
-    # Step 1: Get user input for working folder and FAISS model
-    working_folder = input("Enter the working folder path (e.g., /home/username/images): ").strip()
-    faiss_model = input("Enter the FAISS model (IndexIVFPQ, IndexFlatL2, IndexIVFFlat): ").strip()
+from PIL import Image
+import base64
+from io import BytesIO
+import logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-    # Step 2: Initialize ConfigManager and update settings.json
+def system_manager(query_text, faiss_model, working_folder, k=1):
+    # Step 1: Initialize ConfigManager and update settings.json
+    logger.info(query_text)
+    logger.info(faiss_model)
+    logger.info(working_folder)
+
     config_manager = ConfigManager()
     config_manager.set_image_path(working_folder)
+    
     try:
         config_manager.set_faiss_model(faiss_model)
     except ValueError:
-        print("Invalid FAISS model. Exiting.")
-        return
+        raise ValueError("Invalid FAISS model.")
     
-    # Step 3: Update embeddings for the images in the directory
+    # Step 2: Update embeddings for the images in the directory
     photo_manager = PhotoManager()
     print("Updating embeddings...")
     photo_manager.update_embeddings(working_folder)
     
-    # Step 4: Get the image embeddings as a numpy array
+    # Step 3: Get the image embeddings as a numpy array
     print("Fetching image embeddings...")
     image_embeddings, paths = photo_manager.get_embeddings(working_folder)
     
     if image_embeddings.size == 0:
-        print("No embeddings found. Exiting.")
-        return
-
-    # Step 5: Initialize QueryManager with the selected FAISS model and embeddings
-    query_manager = QueryManager(faiss_version=faiss_model, image_embeddings=image_embeddings,n_list=100, m = 8, n_bits = 8)
+        raise ValueError("No embeddings found.")
     
-    # Step 6: Ask for a query to find similar images
-    query_text = input("Enter a query to find similar images: ").strip()
-    k = int(input("Enter the number of similar images to retrieve (k): "))
-
-    # Step 7: Find similar images
+    # Step 4: Initialize QueryManager with the selected FAISS model and embeddings
+    query_manager = QueryManager(faiss_version=faiss_model, image_embeddings=image_embeddings, n_list=100, m=8, n_bits=8)
+    
+    # Step 5: Find similar images
     print("Finding similar images...")
     distances, indexes = query_manager.find_similars(query_text, k)
+
+    # Change the file extension from .npy to .jpg
+    jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
     
-    # Step 8: Display the results
-    print(f"Query: {query_text}")
-    print(f"Top {k} similar images (Indexes): {indexes}")
-    print(f"Distances: {distances}")
+    # Step 6: Load and return the images from the results
+    result_images = []
+    for index in indexes[0]:
+        image_path = jpg_paths[index]
+        full_path = os.path.join(working_folder, image_path)
+        print(full_path)
+        image = Image.open(full_path)  # Load image using PIL
 
-    for i, index in enumerate(indexes[0]):
-        print(f"Image {i+1}: {paths[index]}")
+        # Convert the image to base64
+        buffered = BytesIO()
+        image.save(buffered, format="JPEG")  # Save image to BytesIO buffer
+        img_str = base64.b64encode(buffered.getvalue()).decode('utf-8')  # Encode to base64
+        result_images.append(img_str)
+    
+    return result_images
 
-if __name__ == "__main__":
-    main()
+# Example usage:
+# query_text = "a query text"
+# faiss_model = "IndexFlatL2"
+# working_folder = "/home/username/images"
+# k = 5
+# result_images = system_manager(query_text, faiss_model, working_folder, k)
+# for img in result_images:
+#     img.show()  # To display the images
+
