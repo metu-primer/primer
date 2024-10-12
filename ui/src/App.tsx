@@ -1,21 +1,25 @@
-import * as React from 'react';
-import { useState, useEffect } from 'react';
-import { Button, Modal, Radio, Input } from 'antd';
+import React, { useState, useEffect } from 'react';
+import { Button, Modal, Radio, Input, InputNumber } from 'antd';
 import { RadioChangeEvent } from 'antd/es/radio';
 import { SettingOutlined } from '@ant-design/icons';
-import axios from "axios";
+import axios from 'axios';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
+
 const LOCAL_STORAGE_KEY = 'savedUrls';
 const path_to_backend = "http://127.0.0.1:5000";
+
 function App() {
     const [query, setQuery] = useState('');
     const [modalVisible, setModalVisible] = useState(false);
     const [selectedIndex, setSelectedIndex] = useState<string | null>(null);
     const [url, setUrl] = useState('');
     const [savedUrls, setSavedUrls] = useState<string[]>([]);
-    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [imageUrls, setImageUrls] = useState<string[]>([]);
+    const [showImages, setShowImages] = useState(false); // Toggle for showing images
+    const [imageCount, setImageCount] = useState<number | null>(1);
 
     useEffect(() => {
-
         const savedUrlsFromStorage = localStorage.getItem(LOCAL_STORAGE_KEY);
         if (savedUrlsFromStorage) {
             setSavedUrls(JSON.parse(savedUrlsFromStorage));
@@ -27,43 +31,47 @@ function App() {
     };
 
     const handleSearch = async () => {
-        console.log('Query:', query);
-        console.log('Selected Index:', selectedIndex);
-        console.log('URL:', url);
-
         if (!query || !selectedIndex || !url) {
             console.error("Please provide query, selected index, and URL");
             return;
         }
 
-
-        if (url) {
-            const newSavedUrls = [...savedUrls];
-            if (!newSavedUrls.includes(url)) {
-                newSavedUrls.unshift(url);
-                if (newSavedUrls.length > 3) {
-                    newSavedUrls.pop();
-                }
-                setSavedUrls(newSavedUrls);
-                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newSavedUrls));
+        const newSavedUrls = [...savedUrls];
+        if (!newSavedUrls.includes(url)) {
+            newSavedUrls.unshift(url);
+            if (newSavedUrls.length > 3) {
+                newSavedUrls.pop();
             }
+            setSavedUrls(newSavedUrls);
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newSavedUrls));
         }
 
-
         const requestData = {
-            "query": query,
-            "selectedIndex": selectedIndex,
-            "url":[url].concat(savedUrls.slice(0,2))
+            query: query,
+            selectedIndex: selectedIndex,
+            url: [url].concat(savedUrls.slice(0, 2)),
+            k: imageCount
         };
 
         try {
             const response = await axios.post(`${path_to_backend}/predict`, requestData);
-            console.log('Response:', response.data);
+            const base64Images = response.data.images;
+            setImageUrls(base64Images.map((image: string) => `data:image/png;base64,${image}`));
         } catch (error) {
             console.error('Error during the API call:', error);
         }
     };
 
+    const handleDownloadZip = async () => {
+        const zip = new JSZip();
+        imageUrls.forEach((image, index) => {
+            const imgData = image.replace(/^data:image\/(png|jpeg|jpg);base64,/, '');
+            zip.file(`image_${index + 1}.png`, imgData, { base64: true });
+        });
+
+        const content = await zip.generateAsync({ type: 'blob' });
+        saveAs(content, 'images.zip');
+    };
 
     const showModal = () => {
         setModalVisible(true);
@@ -91,11 +99,6 @@ function App() {
             const folderPath = files[0].webkitRelativePath.split('/')[0];
             setUrl(folderPath);
         }
-    };
-
-    const handleSuggestionClick = (suggestedUrl: string) => {
-        setQuery(suggestedUrl);
-        setShowSuggestions(false);
     };
 
     return (
@@ -126,7 +129,6 @@ function App() {
                         type="text"
                         value={query}
                         onChange={handleQueryChange}
-                        onClick={() => setShowSuggestions(true)}
                         placeholder="Enter your search query"
                         style={{
                             width: '400px',
@@ -143,36 +145,53 @@ function App() {
                         </Button>
                     </div>
 
+                    {imageUrls.length > 0 && (
+                        <div style={{ marginTop: '16px' }}>
+                            <Button
+                                type="primary"
+                                onClick={() => setShowImages(!showImages)}
+                                style={{
+                                    width: '200px',
+                                    marginBottom: '16px',
+                                    backgroundColor: 'white', // White background
+                                    borderColor: 'blue',      // Blue border
+                                    color: 'blue',            // Blue text
+                                }}
+                            >
+                                {showImages ? 'Hide Images' : 'Show Returned Images'}
+                            </Button>
 
-                    {showSuggestions && savedUrls.length > 0 && (
-                        <div
-                            style={{
-                                position: 'absolute',
-                                top: '100%',
-                                width: '400px',
-                                border: '1px solid #ccc',
-                                borderRadius: '4px',
-                                background: '#fff',
-                                zIndex: 1000,
-                                maxHeight: '120px',
-                                overflowY: 'auto',
-                            }}
-                        >
-                            {savedUrls.map((savedUrl, index) => (
-                                <div
-                                    key={index}
-                                    style={{
-                                        padding: '8px',
-                                        cursor: 'pointer',
-                                        borderBottom: index < savedUrls.length - 1 ? '1px solid #ccc' : 'none',
-                                    }}
-                                    onClick={() => handleSuggestionClick(savedUrl)}
-                                >
-                                    {savedUrl}
-                                </div>
-                            ))}
+                            {showImages && (
+                                <>
+                                    <h3>Generated Images:</h3>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
+                                        {imageUrls.slice(0, imageCount ?? 1).map((imageUrl, index) => (
+                                            <img
+                                                key={index}
+                                                src={imageUrl}
+                                                alt={`Generated ${index}`}
+                                                style={{ maxWidth: '150px', margin: '10px' }}
+                                            />
+                                        ))}
+                                    </div>
+                                    <Button
+                                        type="primary"
+                                        onClick={handleDownloadZip}
+                                        style={{
+                                            width: '200px',
+                                            marginTop: '16px',
+                                            backgroundColor: 'white', // White background
+                                            borderColor: 'blue',      // Blue border
+                                            color: 'blue',            // Blue text
+                                        }}
+                                    >
+                                        Download All as Zip
+                                    </Button>
+                                </>
+                            )}
                         </div>
                     )}
+
                 </div>
             </div>
 
@@ -192,7 +211,15 @@ function App() {
                         <Radio value="IndexIVFFlat">IndexIVFFlat</Radio>
                     </Radio.Group>
                 </div>
-
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                    <h3>Number of Images to Display</h3>
+                    <InputNumber
+                        min={1}
+                        value={imageCount}
+                        onChange={(value) => setImageCount(value)}
+                        style={{width: '100%'}}
+                    />
+                </div>
 
                 <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px'}}>
                     <h3>URL Selection</h3>
@@ -203,7 +230,6 @@ function App() {
                         style={{width: 'calc(100% - 180px)', marginRight: 8}}
                     />
 
-
                     <input
                         id="folderInput"
                         type="file"
@@ -212,14 +238,12 @@ function App() {
                         style={{display: 'none'}}
                     />
 
-
                     <Button
                         onClick={() => document.getElementById("folderInput")?.click()}
                         style={{width: '160px'}}
                     >
                         Select Folder
                     </Button>
-
 
                     {url && (
                         <div style={{marginTop: 16}}>
@@ -233,4 +257,3 @@ function App() {
 }
 
 export default App;
-
