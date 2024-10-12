@@ -41,7 +41,7 @@ class PhotoManager:
 
         # Create embeddings for new images
         for image_file in tqdm(new_images, desc="Creating embeddings for new images"):
-            image_path = os.path.join(directory_path, image_file + ".jpg")  # Handle different image formats in the loop
+            image_path = os.path.join(directory_path, image_file + ".png")  # Handle different image formats in the loop
             print("Image HHHHHHHHHH:", image_path)
             embedding = self.get_image_embedding(image_path)
             embedding_file = image_file + ".npy"

@@ -21,11 +21,13 @@ def predict():
     query = data.get('query')
     selected_index = data.get('selectedIndex')
     url_list = data.get('url')
+    k = data.get('k')
 
 
     logger.info(f"Query: {query}")
     logger.info(f"Selected Index: {selected_index}")
     logger.info(f"URL List: {url_list}")
+    logger.info(f"k: {k}")
 
     url_list = url_list[0]
 
@@ -33,17 +35,19 @@ def predict():
         return path.replace("\\\\", "\\")
     
     url_list = clean_path(url_list)
-    print("backkk", url_list)
 
 
-    images = system_manager( query, selected_index, url_list)
+
+    images = system_manager( query, selected_index, url_list, k)
 
 
     return jsonify({
 
         "images": images,
         "index method": selected_index,
-        "url": url_list[0]
+        "url": url_list[0],
+        "query": query,
+        "k": k
 
     })
 

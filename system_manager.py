@@ -10,12 +10,10 @@ from io import BytesIO
 import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-
-def system_manager(query_text, faiss_model, working_folder, k=1):
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+def system_manager(query_text, faiss_model, working_folder, k):
     # Step 1: Initialize ConfigManager and update settings.json
-    logger.info(query_text)
-    logger.info(faiss_model)
-    logger.info(working_folder)
+
 
     config_manager = ConfigManager()
     config_manager.set_image_path(working_folder)
@@ -45,22 +43,28 @@ def system_manager(query_text, faiss_model, working_folder, k=1):
     distances, indexes = query_manager.find_similars(query_text, k)
 
     # Change the file extension from .npy to .jpg
-    jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
+    jpg_paths = [os.path.splitext(path)[0] + '.png' for path in paths]
     
+    # Step 6: Load and return the images from the results
     # Step 6: Load and return the images from the results
     result_images = []
     for index in indexes[0]:
         image_path = jpg_paths[index]
         full_path = os.path.join(working_folder, image_path)
         print(full_path)
+
         image = Image.open(full_path)  # Load image using PIL
+
+        # Convert RGBA to RGB if necessary
+        if image.mode == 'RGBA':
+            image = image.convert('RGB')
 
         # Convert the image to base64
         buffered = BytesIO()
         image.save(buffered, format="JPEG")  # Save image to BytesIO buffer
         img_str = base64.b64encode(buffered.getvalue()).decode('utf-8')  # Encode to base64
         result_images.append(img_str)
-    
+
     return result_images
 
 # Example usage:
