@@ -43,7 +43,7 @@ def system_manager(query_text, faiss_model, working_folder, k):
     distances, indexes = query_manager.find_similars(query_text, k)
 
     # Change the file extension from .npy to .jpg
-    jpg_paths = [os.path.splitext(path)[0] + '.png' for path in paths]
+    jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
     
     # Step 6: Load and return the images from the results
     # Step 6: Load and return the images from the results
