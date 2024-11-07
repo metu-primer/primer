@@ -28,14 +28,14 @@ This is a React-based frontend application that allows users to input a text pro
    npm install
 3. **Install backend dependencies**
   Navigate to the backend directory (where app.py is located), then create and activate a virtual environment, and install dependencies.
-  ```bash
+  
   python -m venv venv
   source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
   pip install -r requirements.txt
 ## Starting the Application
 1. **Start the backend server**
 Run the Flask server in the backend directory.
-```bash
+
 python app.py
 This should start a server on http://127.0.0.1:5000.
 2. **Start the frontend development server**
