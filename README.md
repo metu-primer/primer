@@ -38,6 +38,7 @@ Run the Flask server in the backend directory.
 
 python app.py
 This should start a server on http://127.0.0.1:5000.
+
 2. **Start the frontend development server**
 In the frontend directory, run:
 npm start
