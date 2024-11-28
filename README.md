@@ -21,8 +21,8 @@ This is a React-based frontend application that allows users to input a text pro
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/your-repo/image-search-app.git
-   cd image-search-app
+   git clone https://github.com/blisgard/resim_duzenleme/tree/ui/ui
+   
 2. **Install frontend dependencies**
    ```bash
    npm install
