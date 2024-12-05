@@ -2,12 +2,25 @@
 
 This is a React-based frontend application that allows users to input a text prompt and receive relevant images from a backend service. The app can display the images, and users can also download them as a ZIP file.
 
+---
+
+## Table of Contents
+1. [Features](#features)  
+2. [Prerequisites](#prerequisites)  
+3. [Installation](#installation)
+4. [Starting the Application](#starting-the-application)  
+5. [Usage](#usage)  
+6. [Dependencies](#dependencies)  
+---
+
 ## Features
 
-- Text-based image search with configurable settings
-- URL management with local storage for quick access
-- Selection of different indexes for image retrieval
-- Display and download images returned from the backend as a ZIP file
+- Text-based image search with configurable settings  
+- URL management with local storage for quick access  
+- Selection of different indexes for image retrieval  
+- Display and download images returned from the backend as a ZIP file  
+
+---
 
 ## Prerequisites
 
@@ -15,6 +28,8 @@ This is a React-based frontend application that allows users to input a text pro
 - Python 3.x
 - Flask (for the backend)
 - Required Python packages: Flask, `requests`, etc. (see `app.py` for details)
+
+---
 
 ## Installation
 
@@ -32,6 +47,9 @@ This is a React-based frontend application that allows users to input a text pro
   python -m venv venv
   source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
   pip install -r requirements.txt
+
+---
+
 ## Starting the Application
 1. **Start the backend server**
 Run the Flask server in the backend directory.
@@ -43,6 +61,8 @@ This should start a server on http://127.0.0.1:5000.
 In the frontend directory, run:
 npm start
 This will start the React app on http://localhost:3000.
+
+---
 
 ## Usage
 1. **Enter a Search Query**
@@ -56,7 +76,11 @@ Enter or select a URL.
 Click the Search button to send your query to the backend. Results will be displayed as images below the button.
 4. **Download Images**
 You can download all returned images as a ZIP file by clicking the Download All as Zip button.
-##Dependencies
+
+
+--- 
+
+## Dependencies
 1. **Frontend**
 React
 Ant Design
@@ -71,5 +95,11 @@ numpy
 Pillow
 tqdm
 faiss-cpu
+
+---
+
+## Structure
+
+
 
 
