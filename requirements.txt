@@ -1,1 +1,8 @@
 diagrams
+clip
+torch
+numpy
+Pillow
+tqdm
+faiss-cpu
+
