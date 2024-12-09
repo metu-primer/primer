@@ -13,8 +13,11 @@ import numpy as np
 
 class QueryManager():
     
-    def __init__(self, faiss_version, image_embeddings, n_list=2, m=2, n_bits=2):
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+    def __init__(self, faiss_version, image_embeddings, selected_device, n_list=2, m=2, n_bits=2):
+        if selected_device == "cuda":
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = "cpu"
         self.model, self.preprocess = clip.load("ViT-B/32", device=self.device)
         self.model.to(self.device)
         
