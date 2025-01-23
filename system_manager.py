@@ -65,6 +65,8 @@ def system_manager(query_text, faiss_model, working_folder, k):
         img_str = base64.b64encode(buffered.getvalue()).decode('utf-8')  # Encode to base64
         result_images.append(img_str)
 
+
+    result_images = list(set(result_images))
     return result_images
 
 # Example usage:
