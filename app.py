@@ -41,15 +41,16 @@ def predict():
     images = system_manager( query, selected_index, url_list, k)
 
 
+    # Convert the dictionary to a list of dictionaries for the response
+    image_list = [{"name": name, "data": data} for name, data in images.items()]
+    
     return jsonify({
-
-        "images": images,
+        "images": image_list,
         "index method": selected_index,
         "url": url_list[0],
         "query": query,
         "k": k
-
     })
-
+    
 if __name__ == '__main__':
     app.run(debug=True)
