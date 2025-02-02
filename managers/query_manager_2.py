@@ -54,10 +54,21 @@ class QueryManager():
         return text 
     
     
-    def find_similars(self, query, k):
+    def find_similars(self, query, k,threshold=0):
         query = self.clean_text(query)
         query = clip.tokenize([query]).to(self.device)
         query = self.model.encode_text(query)
         query = query.detach().cpu().numpy()
         distances, indexes = self.index.search(query, k)
-        return distances, indexes
+        mask = distances >= threshold
+    
+        filtered_distances = [[]]
+        filtered_indexes = [[]]
+    
+        # Iterate through the results and apply the mask for each element
+        for i in range(len(distances[0])):  # Iterate through each value in the result
+            if mask[0][i]:  # Check if it meets the threshold
+                filtered_distances[0].append(distances[0][i])  # Keep valid distances
+                filtered_indexes[0].append(indexes[0][i])  # Keep valid indexes
+
+        return filtered_distances, filtered_indexes
