@@ -46,27 +46,30 @@ def system_manager(query_text, faiss_model, working_folder, k , selected_device=
 
     # Change the file extension from .npy to .jpg
     jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
-    
+
     # Step 6: Load and return the images from the results
-    # Step 6: Load and return the images from the results
-    result_images = []
+    result_images = {}
     for index in indexes[0]:
         image_path = jpg_paths[index]
         full_path = os.path.join(working_folder, image_path)
         print(full_path)
-
+    
         image = Image.open(full_path)  # Load image using PIL
-
+    
         # Convert RGBA to RGB if necessary
         if image.mode == 'RGBA':
             image = image.convert('RGB')
-
+    
         # Convert the image to base64
         buffered = BytesIO()
         image.save(buffered, format="JPEG")  # Save image to BytesIO buffer
         img_str = base64.b64encode(buffered.getvalue()).decode('utf-8')  # Encode to base64
-        result_images.append(img_str)
-
+        
+        # Add to dictionary
+        result_images[os.path.basename(image_path)] = img_str
+    
+    # Remove duplicates
+    result_images = {name: img for name, img in result_images.items() if list(result_images.values()).count(img) == 1}
     return result_images
 
 # Example usage:
@@ -77,4 +80,3 @@ def system_manager(query_text, faiss_model, working_folder, k , selected_device=
 # result_images = system_manager(query_text, faiss_model, working_folder, k)
 # for img in result_images:
 #     img.show()  # To display the images
-
