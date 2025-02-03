@@ -14,6 +14,7 @@ function App() {
     const [query, setQuery] = useState('');
     const [modalVisible, setModalVisible] = useState(false);
     const [selectedIndex, setSelectedIndex] = useState<string | null>(null);
+    const [selectedDevice, setSelectedDevice] = useState<string | null>("cpu");
     const [url, setUrl] = useState('');
     const [savedUrls, setSavedUrls] = useState<string[]>([]);
     const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -43,20 +44,21 @@ function App() {
 
     // Save settings to local storage whenever they change
     useEffect(() => {
-        const settings = { query, selectedIndex, imageCount };
+        const settings = { query, selectedIndex, imageCount, selectedDevice };
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-    }, [query, selectedIndex, imageCount]);
+    }, [query, selectedIndex, imageCount, selectedDevice]);
 
     const handleQueryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setQuery(e.target.value);
     };
 
     const handleSearch = async () => {
-        if (!query || !selectedIndex || !url) {
+        if (!query || !selectedIndex || !url || !selectedDevice) {
             const missingFields = [];
             if (!query) missingFields.push("query");
             if (!selectedIndex) missingFields.push("index selection");
             if (!url) missingFields.push("URL");
+            if (!selectedDevice) missingFields.push("device selection");
 
             message.warning(`Please fill in the following fields: ${missingFields.join(", ")}`);
             return;
@@ -76,7 +78,8 @@ function App() {
             query: query,
             selectedIndex: selectedIndex,
             url: [url].concat(savedUrls.slice(0, 2)),
-            k: imageCount
+            k: imageCount,
+            selectedDevice: selectedDevice,
         };
 
         setLoading(true); // Start loading
@@ -122,6 +125,10 @@ function App() {
 
     const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setUrl(e.target.value);
+    };
+
+    const handleDeviceChange = (e: RadioChangeEvent) => {
+        setSelectedDevice(e.target.value);
     };
 
     const handleFolderSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -339,7 +346,7 @@ function App() {
                 onClose={handleModalCancel} // Use onClose to close the Drawer
                 width={400} // Adjust width as needed
             >
-                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
                     <h3>Select Index</h3>
                     <Radio.Group onChange={handleIndexChange} value={selectedIndex}>
                         <Radio value="IndexIVFPQ">IndexIVFPQ</Radio>
@@ -348,42 +355,50 @@ function App() {
                     </Radio.Group>
                 </div>
 
-                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                    <h3>Select Device</h3>
+                    <Radio.Group onChange={handleDeviceChange} value={selectedDevice}>
+                        <Radio value="cpu">CPU</Radio>
+                        <Radio value="cuda">GPU</Radio>
+                    </Radio.Group>
+                </div>
+
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
                     <h3>Number of Images to Display</h3>
                     <InputNumber
                         min={1}
                         value={imageCount}
                         onChange={(value) => setImageCount(value)}
-                        style={{ width: '100%' }}
+                        style={{width: '100%'}}
                     />
                 </div>
 
-                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px' }}>
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px'}}>
                     <h3>URL Selection</h3>
                     <Input
                         placeholder="Enter URL"
                         value={url}
                         onChange={handleUrlChange}
-                        style={{ width: 'calc(100% - 180px)', marginRight: 8 }}
+                        style={{width: 'calc(100% - 180px)', marginRight: 8}}
                     />
 
                     <input
                         id="folderInput"
                         type="file"
-                        {...({ webkitdirectory: true } as React.InputHTMLAttributes<HTMLInputElement>)}
+                        {...({webkitdirectory: true} as React.InputHTMLAttributes<HTMLInputElement>)}
                         onChange={handleFolderSelect}
-                        style={{ display: 'none' }}
+                        style={{display: 'none'}}
                     />
 
                     <Button
                         onClick={() => document.getElementById("folderInput")?.click()}
-                        style={{ width: '160px' }}
+                        style={{width: '160px'}}
                     >
                         Select Folder
                     </Button>
 
                     {url && (
-                        <div style={{ marginTop: 16 }}>
+                        <div style={{marginTop: 16}}>
                             <strong>Selected Folder:</strong> {url}
                         </div>
                     )}
