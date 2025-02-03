@@ -15,7 +15,7 @@ from textblob import TextBlob
 class QueryManager():
     
 
-    def __init__(self, faiss_version, image_embeddings,selected_device, n_list=100, m = 8, n_bits = 8):
+    def __init__(self, faiss_version, image_embeddings,selected_device, threshold,n_list=100, m = 8, n_bits = 8):
         if selected_device == "cuda":
             self.device = "cuda" if torch.cuda.is_available() else "cpu"
         else:

@@ -11,7 +11,7 @@ import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-def system_manager(query_text, faiss_model, working_folder, k , selected_device="cuda"):
+def system_manager(query_text, faiss_model, working_folder, k , selected_device="cuda", threshold=0):
 
     # Step 1: Initialize ConfigManager and update settings.json
 
@@ -37,12 +37,12 @@ def system_manager(query_text, faiss_model, working_folder, k , selected_device=
         raise ValueError("No embeddings found.")
     
     # Step 4: Initialize QueryManager with the selected FAISS model and embeddings
-    query_manager = QueryManager(faiss_version=faiss_model, image_embeddings=image_embeddings, selected_device = selected_device, n_list=100, m=8, n_bits=8)
+    query_manager = QueryManager(faiss_version=faiss_model, image_embeddings=image_embeddings, selected_device = selected_device, threshold=threshold, n_list=100, m=8, n_bits=8)
 
     
     # Step 5: Find similar images
     print("Finding similar images...")
-    distances, indexes = query_manager.find_similars(query_text, k)
+    distances, indexes = query_manager.find_similars(query_text, k, threshold)
 
     # Change the file extension from .npy to .jpg
     jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
