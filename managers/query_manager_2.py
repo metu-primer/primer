@@ -5,7 +5,6 @@ import faiss
 import numpy as np
 from textblob import TextBlob
 
-
 # n_list: corresponds to the number of cells or clusters
 # m: Number of subquantizers for PQ
 # n_bits: Number of bits per subquantizer   
@@ -15,8 +14,12 @@ from textblob import TextBlob
 
 class QueryManager():
     
-    def __init__(self, faiss_version, image_embeddings, n_list=100, m = 8, n_bits = 8):
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+
+    def __init__(self, faiss_version, image_embeddings,selected_device, n_list=100, m = 8, n_bits = 8):
+        if selected_device == "cuda":
+            self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        else:
+            self.device = "cpu"
         self.model, self.preprocess = clip.load("ViT-B/32", device=self.device)
         self.model.to(self.device)
         
@@ -48,6 +51,7 @@ class QueryManager():
         
         elif faiss_version == 'IndexIVFPQ':
             index = faiss.IndexIVFPQ(self.quantizer, dimension, self.n_list, self.m, self.n_bits)
+
             if not index.is_trained:
                 index.train(image_embeddings)
             
@@ -107,4 +111,3 @@ class QueryManager():
         query = query.detach().cpu().numpy()
         distances, indexes = self.index.search(query, k)
         return distances, indexes
-        
