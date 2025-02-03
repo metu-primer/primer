@@ -15,6 +15,7 @@ def predict():
     global query
     global selected_index
     global url_list
+    global selected_device
 
     data = request.get_json()
 
@@ -22,12 +23,14 @@ def predict():
     selected_index = data.get('selectedIndex')
     url_list = data.get('url')
     k = data.get('k')
+    selected_device = data.get('selectedDevice')
 
 
     logger.info(f"Query: {query}")
     logger.info(f"Selected Index: {selected_index}")
     logger.info(f"URL List: {url_list}")
     logger.info(f"k: {k}")
+    logger.info(f"Selected Device: {selected_device}")
 
     url_list = url_list[0]
 
@@ -38,7 +41,7 @@ def predict():
 
 
 
-    images = system_manager( query, selected_index, url_list, k)
+    images = system_manager( query, selected_index, url_list, k, selected_device)
 
 
     # Convert the dictionary to a list of dictionaries for the response
@@ -49,8 +52,10 @@ def predict():
         "index method": selected_index,
         "url": url_list[0],
         "query": query,
-        "k": k
+        "k": k,
+        "selected_device": selected_device,
     })
     
 if __name__ == '__main__':
     app.run(debug=True)
+
