@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {Button, Modal, Radio, Input, InputNumber, Tooltip, message, Spin, Drawer} from 'antd';
+import { Button, Modal, Radio, Input, InputNumber, Tooltip, message, Spin, Drawer } from 'antd';
 import { SettingOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import JSZip from 'jszip';
@@ -14,14 +14,21 @@ function App() {
     const [query, setQuery] = useState('');
     const [modalVisible, setModalVisible] = useState(false);
     const [selectedIndex, setSelectedIndex] = useState<string | null>(null);
-    const [selectedDevice, setSelectedDevice] = useState<string | null>("cpu");
     const [url, setUrl] = useState('');
     const [savedUrls, setSavedUrls] = useState<string[]>([]);
-    const [imageUrls, setImageUrls] = useState<string[]>([]);
+    const [imageUrls, setImageUrls] = useState<{ name: string; data: string }[]>([]); // Updated to store image names and data
     const [showImages, setShowImages] = useState(false);
     const [imageCount, setImageCount] = useState<number | null>(1);
     const [loading, setLoading] = useState(false); // Loading state
     const [showHowtoUse, setShowHowtoUse] = useState(false);
+    const [tempSettings, setTempSettings] = useState({
+        selectedIndex: selectedIndex,
+        url: url,
+        imageCount: imageCount,
+        folderName: 'images', // Default folder name
+        downloadPath: '' // Default download path (empty means default download location)
+    });
+
     // Retrieve saved settings from local storage
     useEffect(() => {
         const savedUrlsFromStorage = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -34,31 +41,48 @@ function App() {
             }
         }
         if (savedSettings) {
-            const { query, selectedIndex, imageCount } = JSON.parse(savedSettings);
-            setQuery(query || '');
-            setSelectedIndex(selectedIndex || null);
+            const { imageCount, selectedIndex, url, folderName, downloadPath } = JSON.parse(savedSettings);
+            setTempSettings(prev => ({
+                ...prev,
+                imageCount: imageCount || 1,
+                selectedIndex: selectedIndex || null,
+                url: url || '',
+                folderName: folderName || 'images',
+                downloadPath: downloadPath || ''
+            }));
             setImageCount(imageCount || 1);
+            setSelectedIndex(selectedIndex || null);
         }
     }, []);
 
+    const handleSaveSettings = () => {
+        // Only update main states when save is clicked
+        setSelectedIndex(tempSettings.selectedIndex);
+        setUrl(tempSettings.url);
+        setImageCount(tempSettings.imageCount);
 
-    // Save settings to local storage whenever they change
-    useEffect(() => {
-        const settings = { query, selectedIndex, imageCount, selectedDevice };
+        const settings = {
+            imageCount: tempSettings.imageCount,
+            selectedIndex: tempSettings.selectedIndex,
+            url: tempSettings.url,
+            folderName: tempSettings.folderName,
+            downloadPath: tempSettings.downloadPath
+        };
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-    }, [query, selectedIndex, imageCount, selectedDevice]);
+        setModalVisible(false);
+        message.success("Settings saved successfully!");
+    }
 
     const handleQueryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setQuery(e.target.value);
     };
 
     const handleSearch = async () => {
-        if (!query || !selectedIndex || !url || !selectedDevice) {
+        if (!query || !selectedIndex || !url) {
             const missingFields = [];
             if (!query) missingFields.push("query");
             if (!selectedIndex) missingFields.push("index selection");
             if (!url) missingFields.push("URL");
-            if (!selectedDevice) missingFields.push("device selection");
 
             message.warning(`Please fill in the following fields: ${missingFields.join(", ")}`);
             return;
@@ -78,15 +102,20 @@ function App() {
             query: query,
             selectedIndex: selectedIndex,
             url: [url].concat(savedUrls.slice(0, 2)),
-            k: imageCount,
-            selectedDevice: selectedDevice,
+            k: imageCount
         };
-
+        console.log(requestData);
         setLoading(true); // Start loading
         try {
             const response = await axios.post(`${path_to_backend}/predict`, requestData);
-            const base64Images = response.data.images;
-            setImageUrls(base64Images.map((image: string) => `data:image/png;base64,${image}`));
+            const imageList = response.data.images; // Backend returns a list of { name, data }
+
+            // Convert the list of { name, data } to a list of image URLs
+            const images = imageList.map((image: { name: string; data: string }) => ({
+                name: image.name,
+                data: `data:image/jpeg;base64,${image.data}` // Convert base64 data to a URL
+            }));
+            setImageUrls(images);
             message.success("Images fetched successfully!");
         } catch (error) {
             console.error('Error during the API call:', error);
@@ -99,36 +128,46 @@ function App() {
     const handleDownloadZip = async () => {
         const zip = new JSZip();
         imageUrls.forEach((image, index) => {
-            const imgData = image.replace(/^data:image\/(png|jpeg|jpg);base64,/, '');
-            zip.file(`image_${index + 1}.png`, imgData, { base64: true });
+            const imgData = image.data.replace(/^data:image\/(png|jpeg|jpg);base64,/, '');
+            zip.file(image.name, imgData, { base64: true }); // Use the image name from the backend
         });
 
         const content = await zip.generateAsync({ type: 'blob' });
-        saveAs(content, 'images.zip');
+        const folderName = tempSettings.folderName || 'images';
+        const downloadPath = tempSettings.downloadPath ? `${tempSettings.downloadPath}/${folderName}.zip` : `${folderName}.zip`;
+        saveAs(content, downloadPath);
     };
 
     const showModal = () => {
+        // Reset tempSettings to current states when drawer is opened
+        setTempSettings({
+            selectedIndex: selectedIndex,
+            url: url,
+            imageCount: imageCount,
+            folderName: tempSettings.folderName,
+            downloadPath: tempSettings.downloadPath
+        });
         setModalVisible(true);
     };
 
-    const handleModalOk = () => {
-        setModalVisible(false);
-    };
-
     const handleModalCancel = () => {
+        // Reset tempSettings when drawer is closed without saving
+        setTempSettings({
+            selectedIndex: selectedIndex,
+            url: url,
+            imageCount: imageCount,
+            folderName: tempSettings.folderName,
+            downloadPath: tempSettings.downloadPath
+        });
         setModalVisible(false);
     };
 
     const handleIndexChange = (e: RadioChangeEvent) => {
-        setSelectedIndex(e.target.value);
+        setTempSettings(prev => ({ ...prev, selectedIndex: e.target.value }));
     };
 
     const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setUrl(e.target.value);
-    };
-
-    const handleDeviceChange = (e: RadioChangeEvent) => {
-        setSelectedDevice(e.target.value);
+        setTempSettings(prev => ({ ...prev, url: e.target.value }));
     };
 
     const handleFolderSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -138,11 +177,21 @@ function App() {
             setUrl(folderPath);
         }
     };
+
+    const handleFolderNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setTempSettings(prev => ({ ...prev, folderName: e.target.value }));
+    };
+
+    const handleDownloadPathChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        setTempSettings(prev => ({ ...prev, downloadPath: e.target.value }));
+    };
+
     const handleShowHowtoUse = () => {
-        setShowHowtoUse(!showHowtoUse)
-    }
+        setShowHowtoUse(!showHowtoUse);
+    };
+
     return (
-        <div style={{height: '100vh', display: 'flex', flexDirection: 'column'}}>
+        <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
             <Button
                 type="link"
                 icon={<QuestionCircleOutlined />}
@@ -156,68 +205,33 @@ function App() {
             >
                 How to Use
             </Button>
-            <header style={{display: 'flex', justifyContent: 'space-between', padding: '16px', marginLeft: "500px"}}>
-                <h1 style={{margin: 0}}>Image Search with Text Prompt</h1>
+            <header style={{ display: 'flex', justifyContent: 'space-between', padding: '16px', marginLeft: "500px" }}>
+                <h1 style={{ margin: 0 }}>Image Search with Text Prompt</h1>
                 <Button
                     type="link"
-                    icon={<SettingOutlined/>}
+                    icon={<SettingOutlined />}
                     onClick={showModal}
-                    style={{marginLeft: 'auto'}}
+                    style={{ marginLeft: 'auto' }}
                 >
                     Settings
                 </Button>
             </header>
-            {showHowtoUse && (
-                <aside
-                    style={{
-                        position: 'absolute',
-                        top: '70px',
-                        left: '0',
-                        width: '25%',
-                        padding: '16px',
-                        backgroundColor: '#f9f9f9',
-                        borderRight: '1px solid #ddd',
-                        boxShadow: '2px 0 5px rgba(0,0,0,0.1)',
-                        overflowY: 'auto',
-                        zIndex: 1000,
-                    }}
-                >
-                    <h2>How to Use</h2>
-                    <p>Follow these steps to use the image search feature:</p>
-                    <ol>
-                        <li>Fill the configs from settings button</li>
-                        <li>Type the query</li>
-                        <li>Click "Search" to fetch images based on your query.</li>
-                        <li>View or download the images as needed.</li>
-                    </ol>
-                </aside>
-            )}
 
-            {showHowtoUse && (
-                <aside
-                    style={{
-                        position: 'absolute',
-                        top: '70px',
-                        left: '0',
-                        width: '25%',
-                        padding: '16px',
-                        backgroundColor: '#f9f9f9',
-                        borderRight: '1px solid #ddd',
-                        boxShadow: '2px 0 5px rgba(0,0,0,0.1)',
-                        overflowY: 'auto',
-                        zIndex: 1000,
-                    }}
-                >
-                    <h2>How to Use</h2>
-                    <p>Follow these steps to use the image search feature:</p>
-                    <ol>
-                        <li>Fill the configs from settings button</li>
-                        <li>Type the query</li>
-                        <li>Click "Search" to fetch images based on your query.</li>
-                        <li>View or download the images as needed.</li>
-                    </ol>
-                </aside>
-            )}
+            <Drawer
+                title="How To Use"
+                placement="left"
+                visible={showHowtoUse}
+                onClose={handleShowHowtoUse}
+                width={400} // Adjust width as needed
+            >
+                <p style={{ fontSize: '18px' }}>Follow these steps to use the image search feature:</p>
+                <ol style={{ fontSize: '16px' }}>
+                    <li>Fill the configs from settings button</li>
+                    <li>Type the query</li>
+                    <li>Click "Search" to fetch images based on your query.</li>
+                    <li>View or download the images as needed.</li>
+                </ol>
+            </Drawer>
 
             {/* Query Input Section */}
             <div
@@ -302,14 +316,11 @@ function App() {
                                         }}
                                     >
                                         {imageUrls
-                                            .slice(
-                                                0,
-                                                imageCount ?? 1
-                                            )
-                                            .map((imageUrl, index) => (
+                                            .slice(0, imageCount ?? 1) // Limit the number of images displayed
+                                            .map((image, index) => ( // `image` is now an object with `name` and `data`
                                                 <img
                                                     key={index}
-                                                    src={imageUrl}
+                                                    src={image.data} // Use `image.data` for the `src` attribute
                                                     alt={`Generated ${index}`}
                                                     style={{
                                                         maxWidth: '150px',
@@ -338,7 +349,6 @@ function App() {
                 </div>
             </div>
 
-
             <Drawer
                 title="Settings"
                 placement="right"
@@ -348,63 +358,80 @@ function App() {
             >
                 <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
                     <h3>Select Index</h3>
-                    <Radio.Group onChange={handleIndexChange} value={selectedIndex}>
+                    <Radio.Group onChange={handleIndexChange} value={tempSettings.selectedIndex}>
                         <Radio value="IndexIVFPQ">IndexIVFPQ</Radio>
                         <Radio value="IndexFlatL2">IndexFlatL2</Radio>
                         <Radio value="IndexIVFFlat">IndexIVFFlat</Radio>
                     </Radio.Group>
                 </div>
 
-                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
-                    <h3>Select Device</h3>
-                    <Radio.Group onChange={handleDeviceChange} value={selectedDevice}>
-                        <Radio value="cpu">CPU</Radio>
-                        <Radio value="cuda">GPU</Radio>
-                    </Radio.Group>
-                </div>
-
-                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
                     <h3>Number of Images to Display</h3>
                     <InputNumber
                         min={1}
-                        value={imageCount}
-                        onChange={(value) => setImageCount(value)}
-                        style={{width: '100%'}}
+                        value={tempSettings.imageCount}
+                        onChange={(value) => setTempSettings(prev => ({ ...prev, imageCount: value }))}
+                        style={{ width: '100%' }}
                     />
                 </div>
 
-                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px'}}>
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
                     <h3>URL Selection</h3>
                     <Input
                         placeholder="Enter URL"
-                        value={url}
+                        value={tempSettings.url}
                         onChange={handleUrlChange}
-                        style={{width: 'calc(100% - 180px)', marginRight: 8}}
+                        style={{ width: 'calc(100% - 180px)', marginRight: 8 }}
                     />
 
                     <input
                         id="folderInput"
                         type="file"
-                        {...({webkitdirectory: true} as React.InputHTMLAttributes<HTMLInputElement>)}
+                        {...({ webkitdirectory: true } as React.InputHTMLAttributes<HTMLInputElement>)}
                         onChange={handleFolderSelect}
-                        style={{display: 'none'}}
+                        style={{ display: 'none' }}
                     />
 
                     <Button
                         onClick={() => document.getElementById("folderInput")?.click()}
-                        style={{width: '160px'}}
+                        style={{ width: '160px' }}
                     >
                         Select Folder
                     </Button>
 
                     {url && (
-                        <div style={{marginTop: 16}}>
+                        <div style={{ marginTop: 16 }}>
                             <strong>Selected Folder:</strong> {url}
                         </div>
                     )}
                 </div>
-            </Drawer>
 
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
+                    <h3>Download Folder Name</h3>
+                    <Input
+                        placeholder="Enter folder name"
+                        value={tempSettings.folderName}
+                        onChange={handleFolderNameChange}
+                        style={{ width: '100%' }}
+                    />
+                </div>
+
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
+                    <h3>Download Path</h3>
+                    <Input
+                        placeholder="Enter download path (optional)"
+                        value={tempSettings.downloadPath}
+                        onChange={handleDownloadPathChange}
+                        style={{ width: '100%' }}
+                    />
+                </div>
+
+                <div style={{ marginTop: '50px' }}>
+                    <Button type="primary" onClick={handleSaveSettings}>
+                        Save Settings
+                    </Button>
+                </div>
+            </Drawer>
         </div>
     );
 }
