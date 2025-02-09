@@ -42,7 +42,7 @@ def system_manager(query_text, faiss_model, working_folder, k , selected_device=
     
     # Step 5: Find similar images
     print("Finding similar images...")
-    distances, indexes = query_manager.find_similars(query_text, k, threshold)
+    distances, indexes, suggestion = query_manager.find_similars(query_text, k, threshold)
 
     # Change the file extension from .npy to .jpg
     jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
@@ -70,7 +70,7 @@ def system_manager(query_text, faiss_model, working_folder, k , selected_device=
     
     # Remove duplicates
     result_images = {name: img for name, img in result_images.items() if list(result_images.values()).count(img) == 1}
-    return result_images
+    return result_images, suggestion
 
 # Example usage:
 # query_text = "a query text"

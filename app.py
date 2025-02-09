@@ -44,7 +44,7 @@ def predict():
 
 
 
-    images = system_manager( query, selected_index, url_list, k, selected_device, threshold)
+    images, suggestion = system_manager( query, selected_index, url_list, k, selected_device, threshold)
 
 
     # Convert the dictionary to a list of dictionaries for the response
@@ -54,7 +54,7 @@ def predict():
         "images": image_list,
         "index method": selected_index,
         "url": url_list[0],
-        "query": query,
+        "query": suggestion,
         "k": k,
         "selected_device": selected_device,
         "threshold": threshold,

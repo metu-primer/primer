@@ -99,6 +99,9 @@ class QueryManager():
         return suggestion[:-1]
     
     def find_similars(self, query, k,threshold=0):
+        if threshold is None:
+            print("Threshold is None, setting to default (0)")
+            threshold = 0  # Assign default value
         query = self.clean_text(query)
         suggestion = self.check_and_suggest(query)
         query = clip.tokenize([query]).to(self.device)
