@@ -18,9 +18,9 @@ class PhotoManager:
     
 
     def update_embeddings(self, directory_path):
-        # List all image files in the directory
+        # List all image files in the directory (including png, jpg, jpeg, etc.)
         image_files = [f for f in os.listdir(directory_path) if
-                       os.path.isfile(os.path.join(directory_path, f)) and f.lower().endswith(('png', 'jpg', 'jpeg'))]
+                       os.path.isfile(os.path.join(directory_path, f)) and f.lower().endswith(('png', 'jpg', 'jpeg', 'bmp', 'gif', 'tiff'))]
 
         # List all existing embedding files
         embedding_files = [f for f in os.listdir(directory_path) if f.endswith(".npy")]
@@ -41,12 +41,18 @@ class PhotoManager:
 
         # Create embeddings for new images
         for image_file in tqdm(new_images, desc="Creating embeddings for new images"):
-            image_path = os.path.join(directory_path, image_file + ".jpg")  # Handle different image formats in the loop
-            print("Image HHHHHHHHHH:", image_path)
-            embedding = self.get_image_embedding(image_path)
-            embedding_file = image_file + ".npy"
-            embedding_path = os.path.join(directory_path, embedding_file)
-            np.save(embedding_path, embedding)
+            # Dynamically choose the correct image file extension
+            image_path = next((os.path.join(directory_path, image_file + ext) for ext in ['.png', '.jpg', '.jpeg', '.bmp', '.gif', '.tiff']
+                               if os.path.exists(os.path.join(directory_path, image_file + ext))), None)
+
+            if image_path:
+                print("Processing image:", image_path)
+                embedding = self.get_image_embedding(image_path)
+                embedding_file = image_file + ".npy"
+                embedding_path = os.path.join(directory_path, embedding_file)
+                np.save(embedding_path, embedding)
+            else:
+                print(f"Warning: No valid image found for {image_file}")
 
         # Remove embeddings for deleted images
         for deleted_image in tqdm(deleted_images, desc="Removing embeddings for deleted images"):
