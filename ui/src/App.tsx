@@ -16,20 +16,18 @@ function App() {
     const [selectedIndex, setSelectedIndex] = useState<string | null>(null);
     const [url, setUrl] = useState('');
     const [savedUrls, setSavedUrls] = useState<string[]>([]);
-    const [imageUrls, setImageUrls] = useState<{ name: string; data: string }[]>([]); // Updated to store image names and data
+    const [imageUrls, setImageUrls] = useState<{ name: string; data: string }[]>([]);
     const [showImages, setShowImages] = useState(false);
     const [imageCount, setImageCount] = useState<number | null>(1);
-    const [loading, setLoading] = useState(false); // Loading state
+    const [loading, setLoading] = useState(false);
     const [showHowtoUse, setShowHowtoUse] = useState(false);
     const [tempSettings, setTempSettings] = useState({
         selectedIndex: selectedIndex,
         url: url,
         imageCount: imageCount,
-        folderName: 'images', // Default folder name
-        downloadPath: '' // Default download path (empty means default download location)
+        folderName: 'images',
     });
 
-    // Retrieve saved settings from local storage
     useEffect(() => {
         const savedUrlsFromStorage = localStorage.getItem(LOCAL_STORAGE_KEY);
         const savedSettings = localStorage.getItem(SETTINGS_STORAGE_KEY);
@@ -37,18 +35,17 @@ function App() {
         if (savedUrlsFromStorage) {
             const urlsArray = JSON.parse(savedUrlsFromStorage);
             if (urlsArray.length > 0) {
-                setUrl(urlsArray[0]); // Retrieve the most recent URL (last saved one)
+                setUrl(urlsArray[0]);
             }
         }
         if (savedSettings) {
-            const { imageCount, selectedIndex, url, folderName, downloadPath } = JSON.parse(savedSettings);
+            const { imageCount, selectedIndex, url, folderName } = JSON.parse(savedSettings);
             setTempSettings(prev => ({
                 ...prev,
                 imageCount: imageCount || 1,
                 selectedIndex: selectedIndex || null,
                 url: url || '',
                 folderName: folderName || 'images',
-                downloadPath: downloadPath || ''
             }));
             setImageCount(imageCount || 1);
             setSelectedIndex(selectedIndex || null);
@@ -56,7 +53,6 @@ function App() {
     }, []);
 
     const handleSaveSettings = () => {
-        // Only update main states when save is clicked
         setSelectedIndex(tempSettings.selectedIndex);
         setUrl(tempSettings.url);
         setImageCount(tempSettings.imageCount);
@@ -66,7 +62,6 @@ function App() {
             selectedIndex: tempSettings.selectedIndex,
             url: tempSettings.url,
             folderName: tempSettings.folderName,
-            downloadPath: tempSettings.downloadPath
         };
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
         setModalVisible(false);
@@ -105,15 +100,14 @@ function App() {
             k: imageCount
         };
         console.log(requestData);
-        setLoading(true); // Start loading
+        setLoading(true);
         try {
             const response = await axios.post(`${path_to_backend}/predict`, requestData);
-            const imageList = response.data.images; // Backend returns a list of { name, data }
+            const imageList = response.data.images;
 
-            // Convert the list of { name, data } to a list of image URLs
             const images = imageList.map((image: { name: string; data: string }) => ({
                 name: image.name,
-                data: `data:image/jpeg;base64,${image.data}` // Convert base64 data to a URL
+                data: `data:image/jpeg;base64,${image.data}`
             }));
             setImageUrls(images);
             message.success("Images fetched successfully!");
@@ -121,7 +115,7 @@ function App() {
             console.error('Error during the API call:', error);
             message.error("Failed to fetch images. Please try again.");
         } finally {
-            setLoading(false); // Stop loading
+            setLoading(false);
         }
     };
 
@@ -129,35 +123,31 @@ function App() {
         const zip = new JSZip();
         imageUrls.forEach((image, index) => {
             const imgData = image.data.replace(/^data:image\/(png|jpeg|jpg);base64,/, '');
-            zip.file(image.name, imgData, { base64: true }); // Use the image name from the backend
+            zip.file(image.name, imgData, { base64: true });
         });
 
         const content = await zip.generateAsync({ type: 'blob' });
         const folderName = tempSettings.folderName || 'images';
-        const downloadPath = tempSettings.downloadPath ? `${tempSettings.downloadPath}/${folderName}.zip` : `${folderName}.zip`;
-        saveAs(content, downloadPath);
+        saveAs(content);
     };
 
     const showModal = () => {
-        // Reset tempSettings to current states when drawer is opened
         setTempSettings({
             selectedIndex: selectedIndex,
             url: url,
             imageCount: imageCount,
             folderName: tempSettings.folderName,
-            downloadPath: tempSettings.downloadPath
+
         });
         setModalVisible(true);
     };
 
     const handleModalCancel = () => {
-        // Reset tempSettings when drawer is closed without saving
         setTempSettings({
             selectedIndex: selectedIndex,
             url: url,
             imageCount: imageCount,
             folderName: tempSettings.folderName,
-            downloadPath: tempSettings.downloadPath
         });
         setModalVisible(false);
     };
@@ -222,7 +212,7 @@ function App() {
                 placement="left"
                 visible={showHowtoUse}
                 onClose={handleShowHowtoUse}
-                width={400} // Adjust width as needed
+                width={400}
             >
                 <p style={{ fontSize: '18px' }}>Follow these steps to use the image search feature:</p>
                 <ol style={{ fontSize: '16px' }}>
@@ -233,17 +223,16 @@ function App() {
                 </ol>
             </Drawer>
 
-            {/* Query Input Section */}
             <div
                 style={{
                     display: 'flex',
                     justifyContent: 'center',
                     alignItems: 'center',
                     flexGrow: 1,
-                    position: 'relative',
+                    padding: '16px',
                 }}
             >
-                <div style={{ textAlign: 'center', marginTop: '-250px' }}>
+                <div style={{ textAlign: 'center' }}>
                     <input
                         type="text"
                         value={query}
@@ -259,7 +248,6 @@ function App() {
                         }}
                     />
 
-                    {/* Search Button */}
                     <div style={{ marginTop: '16px' }}>
                         <Tooltip
                             title={
@@ -279,14 +267,12 @@ function App() {
                         </Tooltip>
                     </div>
 
-                    {/* Loading Spinner */}
                     {loading && (
                         <div style={{ marginTop: '16px' }}>
                             <Spin tip="Fetching images..." />
                         </div>
                     )}
 
-                    {/* Image Results */}
                     {imageUrls.length > 0 && (
                         <div style={{ marginTop: '16px' }}>
                             <Button
@@ -316,11 +302,11 @@ function App() {
                                         }}
                                     >
                                         {imageUrls
-                                            .slice(0, imageCount ?? 1) // Limit the number of images displayed
-                                            .map((image, index) => ( // `image` is now an object with `name` and `data`
+                                            .slice(0, imageCount ?? 1)
+                                            .map((image, index) => (
                                                 <img
                                                     key={index}
-                                                    src={image.data} // Use `image.data` for the `src` attribute
+                                                    src={image.data}
                                                     alt={`Generated ${index}`}
                                                     style={{
                                                         maxWidth: '150px',
@@ -353,8 +339,8 @@ function App() {
                 title="Settings"
                 placement="right"
                 visible={modalVisible}
-                onClose={handleModalCancel} // Use onClose to close the Drawer
-                width={400} // Adjust width as needed
+                onClose={handleModalCancel}
+                width={400}
             >
                 <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
                     <h3>Select Index</h3>
@@ -416,17 +402,9 @@ function App() {
                     />
                 </div>
 
-                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
-                    <h3>Download Path</h3>
-                    <Input
-                        placeholder="Enter download path (optional)"
-                        value={tempSettings.downloadPath}
-                        onChange={handleDownloadPathChange}
-                        style={{ width: '100%' }}
-                    />
-                </div>
 
-                <div style={{ marginTop: '50px' }}>
+
+                <div style={{ marginTop: '20px' }}>
                     <Button type="primary" onClick={handleSaveSettings}>
                         Save Settings
                     </Button>
