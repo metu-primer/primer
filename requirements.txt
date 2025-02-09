@@ -5,4 +5,5 @@ numpy
 Pillow
 tqdm
 faiss-cpu
-
+nltk
+textblob
