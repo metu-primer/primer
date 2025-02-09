@@ -98,14 +98,9 @@ class QueryManager():
         suggestion = ''.join(suggestions)
         return suggestion[:-1]
     
-    def did_you_mean(self, text):
-        suggestion = self.check_and_suggest(text)
-        if suggestion != text:
-            print(f'Did you mean: {suggestion}')
-    
     def find_similars(self, query, k,threshold=0):
         query = self.clean_text(query)
-        self.did_you_mean(query)
+        suggestion = self.check_and_suggest(query)
         query = clip.tokenize([query]).to(self.device)
         query = self.model.encode_text(query)
         query = query.detach().cpu().numpy()
@@ -121,4 +116,4 @@ class QueryManager():
                 filtered_distances[0].append(distances[0][i])  # Keep valid distances
                 filtered_indexes[0].append(indexes[0][i])  # Keep valid indexes
 
-        return filtered_distances, filtered_indexes
+        return filtered_distances, filtered_indexes, suggestion
