@@ -21,34 +21,37 @@ function App() {
     const [imageCount, setImageCount] = useState<number | null>(1);
     const [loading, setLoading] = useState(false);
     const [showHowtoUse, setShowHowtoUse] = useState(false);
+    const [threshold, setThreshold] = useState<number | null>(0);
+    const [suggestedQuery, setSuggestedQuery] = useState<string | null>(null);
+    const [selectedDevice, setSelectedDevice] = useState('cpu');
+
+
     const [tempSettings, setTempSettings] = useState({
         selectedIndex: selectedIndex,
         url: url,
         imageCount: imageCount,
+        threshold: threshold,
+        selectedDevice: selectedDevice,
         folderName: 'images',
     });
 
     useEffect(() => {
-        const savedUrlsFromStorage = localStorage.getItem(LOCAL_STORAGE_KEY);
         const savedSettings = localStorage.getItem(SETTINGS_STORAGE_KEY);
-
-        if (savedUrlsFromStorage) {
-            const urlsArray = JSON.parse(savedUrlsFromStorage);
-            if (urlsArray.length > 0) {
-                setUrl(urlsArray[0]);
-            }
-        }
         if (savedSettings) {
-            const { imageCount, selectedIndex, url, folderName } = JSON.parse(savedSettings);
+            const { imageCount, selectedIndex, url, folderName, threshold } = JSON.parse(savedSettings);
             setTempSettings(prev => ({
                 ...prev,
                 imageCount: imageCount || 1,
                 selectedIndex: selectedIndex || null,
                 url: url || '',
+                threshold: threshold || 0,
+                selectedDevice: selectedDevice,
                 folderName: folderName || 'images',
             }));
             setImageCount(imageCount || 1);
             setSelectedIndex(selectedIndex || null);
+            setThreshold(threshold || 0);
+            setSelectedDevice(selectedDevice )
         }
     }, []);
 
@@ -56,28 +59,34 @@ function App() {
         setSelectedIndex(tempSettings.selectedIndex);
         setUrl(tempSettings.url);
         setImageCount(tempSettings.imageCount);
+        setThreshold(tempSettings.threshold);
+        setSelectedDevice(tempSettings.selectedDevice)
 
         const settings = {
             imageCount: tempSettings.imageCount,
             selectedIndex: tempSettings.selectedIndex,
             url: tempSettings.url,
+            threshold: tempSettings.threshold,
+            selectedDevice: tempSettings.selectedDevice,
             folderName: tempSettings.folderName,
         };
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
         setModalVisible(false);
         message.success("Settings saved successfully!");
-    }
+    };
 
     const handleQueryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setQuery(e.target.value);
     };
 
-    const handleSearch = async () => {
+    const handleSearch = async (newQuery?: string) => {
+
         if (!query || !selectedIndex || !url) {
             const missingFields = [];
             if (!query) missingFields.push("query");
             if (!selectedIndex) missingFields.push("index selection");
             if (!url) missingFields.push("URL");
+            if (!threshold) missingFields.push("threshold");
 
             message.warning(`Please fill in the following fields: ${missingFields.join(", ")}`);
             return;
@@ -94,13 +103,15 @@ function App() {
         }
 
         const requestData = {
-            query: query,
+            query: newQuery, // Use the current query state
             selectedIndex: selectedIndex,
             url: [url].concat(savedUrls.slice(0, 2)),
+            threshold: threshold,
+            selectedDevice: selectedDevice,
             k: imageCount
         };
-        console.log(requestData);
         setLoading(true);
+        setSuggestedQuery(null);
         try {
             const response = await axios.post(`${path_to_backend}/predict`, requestData);
             const imageList = response.data.images;
@@ -110,6 +121,9 @@ function App() {
                 data: `data:image/jpeg;base64,${image.data}`
             }));
             setImageUrls(images);
+            if (newQuery !== response.data.query) {
+                setSuggestedQuery(response.data.query);
+            }
             message.success("Images fetched successfully!");
         } catch (error) {
             console.error('Error during the API call:', error);
@@ -137,7 +151,8 @@ function App() {
             url: url,
             imageCount: imageCount,
             folderName: tempSettings.folderName,
-
+            selectedDevice: selectedDevice,
+            threshold: threshold
         });
         setModalVisible(true);
     };
@@ -148,6 +163,8 @@ function App() {
             url: url,
             imageCount: imageCount,
             folderName: tempSettings.folderName,
+            selectedDevice: selectedDevice,
+            threshold: threshold
         });
         setModalVisible(false);
     };
@@ -178,6 +195,12 @@ function App() {
 
     const handleShowHowtoUse = () => {
         setShowHowtoUse(!showHowtoUse);
+    };
+
+    const handleSuggestedQueryClick = (suggestedQuery: string) => {
+        setQuery(suggestedQuery);
+        handleSearch(suggestedQuery);
+        setSuggestedQuery(null);
     };
 
     return (
@@ -258,7 +281,7 @@ function App() {
                         >
                             <Button
                                 type="primary"
-                                onClick={handleSearch}
+                                onClick={() => {handleSearch(query)}}
                                 disabled={!query || !selectedIndex || !url}
                                 style={{ width: '150px' }}
                             >
@@ -266,6 +289,12 @@ function App() {
                             </Button>
                         </Tooltip>
                     </div>
+
+                    {suggestedQuery && (
+                        <div style={{ textAlign: 'center', marginTop: '10px' }}>
+                            <p>Did you mean <Button type="link" onClick={() => handleSuggestedQueryClick(suggestedQuery)}>{suggestedQuery}</Button>?</p>
+                        </div>
+                    )}
 
                     {loading && (
                         <div style={{ marginTop: '16px' }}>
@@ -351,60 +380,80 @@ function App() {
                     </Radio.Group>
                 </div>
 
-                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
                     <h3>Number of Images to Display</h3>
                     <InputNumber
                         min={1}
                         value={tempSettings.imageCount}
-                        onChange={(value) => setTempSettings(prev => ({ ...prev, imageCount: value }))}
-                        style={{ width: '100%' }}
+                        onChange={(value) => setTempSettings(prev => ({...prev, imageCount: value}))}
+                        style={{width: '100%'}}
                     />
                 </div>
 
-                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
                     <h3>URL Selection</h3>
                     <Input
                         placeholder="Enter URL"
                         value={tempSettings.url}
                         onChange={handleUrlChange}
-                        style={{ width: 'calc(100% - 180px)', marginRight: 8 }}
+                        style={{width: 'calc(100% - 180px)', marginRight: 8}}
                     />
 
                     <input
                         id="folderInput"
                         type="file"
-                        {...({ webkitdirectory: true } as React.InputHTMLAttributes<HTMLInputElement>)}
+                        {...({webkitdirectory: true} as React.InputHTMLAttributes<HTMLInputElement>)}
                         onChange={handleFolderSelect}
-                        style={{ display: 'none' }}
+                        style={{display: 'none'}}
                     />
 
                     <Button
                         onClick={() => document.getElementById("folderInput")?.click()}
-                        style={{ width: '160px' }}
+                        style={{width: '160px'}}
                     >
                         Select Folder
                     </Button>
 
                     {url && (
-                        <div style={{ marginTop: 16 }}>
+                        <div style={{marginTop: 16}}>
                             <strong>Selected Folder:</strong> {url}
                         </div>
                     )}
                 </div>
 
-                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                    <h3>Threshold</h3>
+                    <InputNumber
+                        min={0}
+                        value={tempSettings.threshold}
+                        onChange={(value) => setTempSettings(prev => ({...prev, threshold: value}))}
+                        style={{width: '100%'}}
+                    />
+                </div>
+
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                    <h3>Select Device</h3>
+                    <Radio.Group
+                        onChange={(e) => setTempSettings(prev => ({...prev, selectedDevice: e.target.value}))}
+                        value={tempSettings.selectedDevice}
+                    >
+                        <Radio value="cpu">CPU</Radio>
+                        <Radio value="gpu">GPU</Radio>
+                    </Radio.Group>
+                </div>
+
+
+                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
                     <h3>Download Folder Name</h3>
                     <Input
                         placeholder="Enter folder name"
                         value={tempSettings.folderName}
                         onChange={handleFolderNameChange}
-                        style={{ width: '100%' }}
+                        style={{width: '100%'}}
                     />
                 </div>
 
-
-
-                <div style={{ marginTop: '20px' }}>
+                <div style={{marginTop: '20px'}}>
                     <Button type="primary" onClick={handleSaveSettings}>
                         Save Settings
                     </Button>
