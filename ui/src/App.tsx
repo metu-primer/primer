@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Modal, Radio, Input, InputNumber, Tooltip, message, Spin, Drawer } from 'antd';
+import { Button, Radio, Input, InputNumber, Tooltip, message, Spin, Drawer, Modal } from 'antd';
 import { SettingOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import JSZip from 'jszip';
@@ -18,62 +18,107 @@ function App() {
     const [savedUrls, setSavedUrls] = useState<string[]>([]);
     const [imageUrls, setImageUrls] = useState<{ name: string; data: string }[]>([]);
     const [showImages, setShowImages] = useState(false);
-    const [imageCount, setImageCount] = useState<number | null>(1);
+    const [k, setk] = useState<number | null>(1);
     const [loading, setLoading] = useState(false);
     const [showHowtoUse, setShowHowtoUse] = useState(false);
     const [threshold, setThreshold] = useState<number | null>(0);
     const [suggestedQuery, setSuggestedQuery] = useState<string | null>(null);
     const [selectedDevice, setSelectedDevice] = useState('cpu');
+    const [openModal, setOpenModal] = useState(false);
 
 
     const [tempSettings, setTempSettings] = useState({
         selectedIndex: selectedIndex,
         url: url,
-        imageCount: imageCount,
+        k: k,
         threshold: threshold,
         selectedDevice: selectedDevice,
+        savedUrls: savedUrls,
         folderName: 'images',
     });
 
     useEffect(() => {
-        const savedSettings = localStorage.getItem(SETTINGS_STORAGE_KEY);
-        if (savedSettings) {
-            const { imageCount, selectedIndex, url, folderName, threshold } = JSON.parse(savedSettings);
-            setTempSettings(prev => ({
-                ...prev,
-                imageCount: imageCount || 1,
-                selectedIndex: selectedIndex || null,
-                url: url || '',
-                threshold: threshold || 0,
-                selectedDevice: selectedDevice,
-                folderName: folderName || 'images',
-            }));
-            setImageCount(imageCount || 1);
-            setSelectedIndex(selectedIndex || null);
-            setThreshold(threshold || 0);
-            setSelectedDevice(selectedDevice )
-        }
+        const fetchSettings = async () => {
+            try {
+                const response = await fetch(`${path_to_backend}/settings`);
+                if (!response.ok) {
+                    throw new Error('Failed to fetch settings');
+                }
+                const data = await response.json();
+    
+                setTempSettings(prev => ({
+                    ...prev,
+                    k: data.k || 0,  // Mapping "k" to "k"
+                    selectedIndex: data.selectedIndex || null,
+                    url: data.url || '',
+                    threshold: data.threshold || 0,
+                    selectedDevice: data.selectedDevice || '',
+                    folderName: prev.folderName,  // Keeping the default folderName as before
+                    //recentPaths: data.recent_paths || [],  // Handling recent_paths if needed
+                }));
+                setUrl(data.url);
+                setSavedUrls(data.recent_paths);
+                setk(data.k || 1);
+                setSelectedIndex(data.selectedIndex || null);
+                setThreshold(data.threshold || 0);
+                setSelectedDevice(data.selectedDevice || '');
+            } catch (error) {
+                console.error('Error fetching settings:', error);
+            }
+        };
+    
+        fetchSettings();
     }, []);
 
-    const handleSaveSettings = () => {
+    const handleSaveSettings = async () => {
         setSelectedIndex(tempSettings.selectedIndex);
         setUrl(tempSettings.url);
-        setImageCount(tempSettings.imageCount);
+        setk(tempSettings.k);
         setThreshold(tempSettings.threshold);
-        setSelectedDevice(tempSettings.selectedDevice)
-
+        setSelectedDevice(tempSettings.selectedDevice);
+    
         const settings = {
-            imageCount: tempSettings.imageCount,
+            k: tempSettings.k,
             selectedIndex: tempSettings.selectedIndex,
             url: tempSettings.url,
             threshold: tempSettings.threshold,
             selectedDevice: tempSettings.selectedDevice,
-            folderName: tempSettings.folderName,
+            savedUrls: tempSettings.savedUrls,
         };
-        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-        setModalVisible(false);
-        message.success("Settings saved successfully!");
+    
+        try {
+            // Call backend to save the settings
+            const response = await fetch(`${path_to_backend}/settings`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(settings),
+            });
+    
+            if (!response.ok) {
+                throw new Error('Failed to save settings');
+            }
+    
+            const result = await response.json();
+            // Handle success, you can check result.message if needed
+            setModalVisible(false);
+            message.success(result.message || "Settings saved successfully!");
+        } catch (error) {
+            // Handle errors
+            message.error("Error saving settings.");
+        }
     };
+
+    const handleSelectFolder = () => {
+        setOpenModal(true);
+    };
+
+    const handleUrlSelect = (selectedUrl: React.SetStateAction<string> ) => {
+        setUrl(selectedUrl); // Update the selected URL state
+        setOpenModal(false);  // Close the modal
+    };
+
 
     const handleQueryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         setQuery(e.target.value);
@@ -108,7 +153,7 @@ function App() {
             url: [url].concat(savedUrls.slice(0, 2)),
             threshold: threshold,
             selectedDevice: selectedDevice,
-            k: imageCount
+            k: k
         };
         setLoading(true);
         setSuggestedQuery(null);
@@ -149,9 +194,10 @@ function App() {
         setTempSettings({
             selectedIndex: selectedIndex,
             url: url,
-            imageCount: imageCount,
+            k: k,
             folderName: tempSettings.folderName,
             selectedDevice: selectedDevice,
+            savedUrls: tempSettings.savedUrls,
             threshold: threshold
         });
         setModalVisible(true);
@@ -161,9 +207,10 @@ function App() {
         setTempSettings({
             selectedIndex: selectedIndex,
             url: url,
-            imageCount: imageCount,
+            k: k,
             folderName: tempSettings.folderName,
             selectedDevice: selectedDevice,
+            savedUrls: tempSettings.savedUrls,
             threshold: threshold
         });
         setModalVisible(false);
@@ -331,7 +378,7 @@ function App() {
                                         }}
                                     >
                                         {imageUrls
-                                            .slice(0, imageCount ?? 1)
+                                            .slice(0, k ?? 1)
                                             .map((image, index) => (
                                                 <img
                                                     key={index}
@@ -384,8 +431,8 @@ function App() {
                     <h3>Number of Images to Display</h3>
                     <InputNumber
                         min={1}
-                        value={tempSettings.imageCount}
-                        onChange={(value) => setTempSettings(prev => ({...prev, imageCount: value}))}
+                        value={tempSettings.k}
+                        onChange={(value) => setTempSettings(prev => ({...prev, k: value}))}
                         style={{width: '100%'}}
                     />
                 </div>
