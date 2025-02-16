@@ -1,7 +1,9 @@
 from flask import Flask, request, jsonify
 import logging
-from system_manager import system_manager 
+from system_manager import system_manager
 from flask_cors import CORS
+from managers.config_manager import ConfigManager
+
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -9,15 +11,11 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__)
 CORS(app)
 
+# Initialize ConfigManager
+config_manager = ConfigManager()
 
 @app.route('/predict', methods=['POST'])
 def predict():
-    global query
-    global selected_index
-    global url_list
-    global selected_device
-    global threshold
-
     data = request.get_json()
 
     query = data.get('query')
@@ -27,7 +25,7 @@ def predict():
     selected_device = data.get('selectedDevice')
     threshold = data.get('threshold')
 
-
+    # Log received parameters
     logger.info(f"Query: {query}")
     logger.info(f"Selected Index: {selected_index}")
     logger.info(f"URL List: {url_list}")
@@ -35,31 +33,62 @@ def predict():
     logger.info(f"Selected Device: {selected_device}")
     logger.info(f"Threshold: {threshold}")
 
-    url_list = url_list[0]
-
+    # Ensure URL is formatted correctly
     def clean_path(path):
         return path.replace("\\\\", "\\")
-    
-    url_list = clean_path(url_list)
 
+    if url_list:
+        url_list = clean_path(url_list[0])
 
+    # Call the system manager function
+    images, suggestion = system_manager(query, selected_index, url_list, k, selected_device, threshold)
 
-    images, suggestion = system_manager( query, selected_index, url_list, k, selected_device, threshold)
+    # Save settings for future requests
+    config_manager.set_last_settings(query, selected_index, url_list, k, selected_device, threshold)
 
-
-    # Convert the dictionary to a list of dictionaries for the response
+    # Convert images dictionary for response
     image_list = [{"name": name, "data": data} for name, data in images.items()]
-    
+
     return jsonify({
         "images": image_list,
-        "index method": selected_index,
-        "url": url_list[0],
+        "selected_index": selected_index,
+        "url": url_list,
         "query": suggestion,
         "k": k,
-        "selected_device": selected_device,
+        "selectedDevice": selected_device,
         "threshold": threshold,
     })
-    
+
+@app.route('/settings', methods=['GET'])
+def get_settings():
+    """Endpoint to get the last used settings"""
+    return jsonify(config_manager.get_last_settings()), 200  # Explicit 200 OK
+
+@app.route('/settings', methods=['POST'])
+def set_settings():
+    """Endpoint to update the last used settings"""
+    try:
+        # Extract data from the incoming JSON request
+        data = request.get_json()
+
+        # Ensure all necessary data is provided
+        required_fields = ['selectedIndex', 'url', 'k', 'selectedDevice', 'threshold', 'savedUrls']
+        if not all(field in data for field in required_fields):
+            return jsonify({"error": "Missing required fields"}), 400  # Bad Request if any field is missing
+
+        # Call set_last_settings with individual arguments
+        config_manager.set_last_settings(
+            selected_index=data['selectedIndex'],
+            url=data['url'],
+            k=data['k'],
+            selected_device=data['selectedDevice'],
+            threshold=data['threshold']
+        )
+
+        return jsonify({"message": "Settings updated successfully"}), 200  # Success
+
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500  # Internal Server Error
+
 if __name__ == '__main__':
     app.run(debug=True)
-
