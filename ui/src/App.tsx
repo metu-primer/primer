@@ -57,7 +57,7 @@ function App() {
                     //recentPaths: data.recent_paths || [],  // Handling recent_paths if needed
                 }));
                 setUrl(data.url);
-                setSavedUrls(data.recent_paths);
+                setSavedUrls(Array.isArray(data.recent_paths) ? data.recent_paths : []);
                 setk(data.k || 1);
                 setSelectedIndex(data.selectedIndex || null);
                 setThreshold(data.threshold || 0);
@@ -137,7 +137,7 @@ function App() {
             return;
         }
 
-        const newSavedUrls = [...savedUrls];
+        const newSavedUrls = Array.isArray(savedUrls) ? [...savedUrls] : [];
         if (!newSavedUrls.includes(url)) {
             newSavedUrls.unshift(url);
             if (newSavedUrls.length > 3) {
