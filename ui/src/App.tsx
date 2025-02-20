@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Button, Radio, Input, InputNumber, Tooltip, message, Spin, Drawer, Modal } from 'antd';
+import { Button, Radio, Input, InputNumber, Tooltip, message, Spin, Drawer, Modal, Slider } from 'antd';
 import { SettingOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import axios from 'axios';
 import JSZip from 'jszip';
@@ -468,14 +468,18 @@ function App() {
                     )}
                 </div>
 
-                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
-                    <h3>Threshold</h3>
-                    <InputNumber
-                        min={0}
-                        value={tempSettings.threshold}
-                        onChange={(value) => setTempSettings(prev => ({...prev, threshold: value}))}
-                        style={{width: '100%'}}
-                    />
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
+                  <h3>Threshold: <span style={{ fontWeight: 'normal' }}>{tempSettings.threshold}</span></h3>
+                  <Slider
+                    min={-1}
+                    max={1}
+                    step={0.01}
+                    value={typeof tempSettings.threshold === 'number' ? tempSettings.threshold : 0}
+                    onChange={(value) =>
+                      setTempSettings((prev) => ({ ...prev, threshold: value }))
+                    }
+                    style={{ width: '100%' }}
+                  />
                 </div>
 
                 <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
