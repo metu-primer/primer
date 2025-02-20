@@ -108,15 +108,17 @@ class QueryManager():
         query = self.model.encode_text(query)
         query = query.detach().cpu().numpy()
         distances, indexes = self.index.search(query, k)
-        mask = distances >= threshold
+
+        scaled_distances = np.tanh(distances)
+        mask = scaled_distances >= threshold
     
         filtered_distances = [[]]
         filtered_indexes = [[]]
     
         # Iterate through the results and apply the mask for each element
-        for i in range(len(distances[0])):  # Iterate through each value in the result
+        for i in range(len(scaled_distances[0])):  # Iterate through each value in the result
             if mask[0][i]:  # Check if it meets the threshold
-                filtered_distances[0].append(distances[0][i])  # Keep valid distances
+                filtered_distances[0].append(scaled_distances[0][i])  # Keep valid distances
                 filtered_indexes[0].append(indexes[0][i])  # Keep valid indexes
 
         return filtered_distances, filtered_indexes, suggestion
