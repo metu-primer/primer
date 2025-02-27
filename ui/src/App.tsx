@@ -5,7 +5,7 @@ import axios from 'axios';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { RadioChangeEvent } from 'antd/es/radio';
-
+import { InfoCircleOutlined } from '@ant-design/icons';
 const LOCAL_STORAGE_KEY = 'savedUrls';
 const SETTINGS_STORAGE_KEY = 'appSettings';
 const path_to_backend = "http://127.0.0.1:5000";
@@ -45,7 +45,7 @@ function App() {
                     throw new Error('Failed to fetch settings');
                 }
                 const data = await response.json();
-    
+
                 setTempSettings(prev => ({
                     ...prev,
                     k: data.k || 0,  // Mapping "k" to "k"
@@ -66,7 +66,7 @@ function App() {
                 console.error('Error fetching settings:', error);
             }
         };
-    
+
         fetchSettings();
     }, []);
 
@@ -76,7 +76,7 @@ function App() {
         setk(tempSettings.k);
         setThreshold(tempSettings.threshold);
         setSelectedDevice(tempSettings.selectedDevice);
-    
+
         const settings = {
             k: tempSettings.k,
             selectedIndex: tempSettings.selectedIndex,
@@ -85,7 +85,7 @@ function App() {
             selectedDevice: tempSettings.selectedDevice,
             savedUrls: tempSettings.savedUrls,
         };
-    
+
         try {
             // Call backend to save the settings
             const response = await fetch(`${path_to_backend}/settings`, {
@@ -95,11 +95,11 @@ function App() {
                 },
                 body: JSON.stringify(settings),
             });
-    
+
             if (!response.ok) {
                 throw new Error('Failed to save settings');
             }
-    
+
             const result = await response.json();
             // Handle success, you can check result.message if needed
             setModalVisible(false);
@@ -418,7 +418,20 @@ function App() {
                 onClose={handleModalCancel}
                 width={400}
             >
-                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                {/* Select Index Section */}
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px', position: 'relative' }}>
+                    <Tooltip title="Select the indexing type for your search.">
+                        <InfoCircleOutlined
+                            style={{
+                                position: 'absolute',
+                                top: '10px',
+                                right: '10px',
+                                cursor: 'pointer',
+                                color: '#1890ff',
+                                fontSize: '16px'
+                            }}
+                        />
+                    </Tooltip>
                     <h3>Select Index</h3>
                     <Radio.Group onChange={handleIndexChange} value={tempSettings.selectedIndex}>
                         <Radio value="IndexIVFPQ">IndexIVFPQ</Radio>
@@ -427,65 +440,112 @@ function App() {
                     </Radio.Group>
                 </div>
 
-                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                {/* Number of Images to Display Section */}
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px', position: 'relative' }}>
+                    <Tooltip title="This is the number of images that will be displayed on the screen.">
+                        <InfoCircleOutlined
+                            style={{
+                                position: 'absolute',
+                                top: '10px',
+                                right: '10px',
+                                cursor: 'pointer',
+                                color: '#1890ff',
+                                fontSize: '16px'
+                            }}
+                        />
+                    </Tooltip>
                     <h3>Number of Images to Display</h3>
                     <InputNumber
                         min={1}
                         value={tempSettings.k}
-                        onChange={(value) => setTempSettings(prev => ({...prev, k: value}))}
-                        style={{width: '100%'}}
+                        onChange={(value) => setTempSettings(prev => ({ ...prev, k: value }))}
+                        style={{ width: '100%' }}
                     />
                 </div>
 
-                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                {/* URL Selection Section */}
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px', position: 'relative' }}>
+                    <Tooltip title="Enter the URL of the folder that contains image to find similarities.">
+                        <InfoCircleOutlined
+                            style={{
+                                position: 'absolute',
+                                top: '10px',
+                                right: '10px',
+                                cursor: 'pointer',
+                                color: '#1890ff',
+                                fontSize: '16px'
+                            }}
+                        />
+                    </Tooltip>
                     <h3>URL Selection</h3>
                     <Input
                         placeholder="Enter URL"
                         value={tempSettings.url}
                         onChange={handleUrlChange}
-                        style={{width: 'calc(100% - 180px)', marginRight: 8}}
+                        style={{ width: 'calc(100% - 180px)', marginRight: 8 }}
                     />
-
                     <input
                         id="folderInput"
                         type="file"
-                        {...({webkitdirectory: true} as React.InputHTMLAttributes<HTMLInputElement>)}
+                        {...({ webkitdirectory: true } as React.InputHTMLAttributes<HTMLInputElement>)}
                         onChange={handleFolderSelect}
-                        style={{display: 'none'}}
+                        style={{ display: 'none' }}
                     />
-
                     <Button
                         onClick={() => document.getElementById("folderInput")?.click()}
-                        style={{width: '160px'}}
+                        style={{ width: '160px' }}
                     >
                         Select Folder
                     </Button>
-
                     {url && (
-                        <div style={{marginTop: 16}}>
+                        <div style={{ marginTop: 16 }}>
                             <strong>Selected Folder:</strong> {url}
                         </div>
                     )}
                 </div>
 
-                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px' }}>
-                  <h3>Threshold: <span style={{ fontWeight: 'normal' }}>{tempSettings.threshold}</span></h3>
-                  <Slider
-                    min={-1}
-                    max={1}
-                    step={0.01}
-                    value={typeof tempSettings.threshold === 'number' ? tempSettings.threshold : 0}
-                    onChange={(value) =>
-                      setTempSettings((prev) => ({ ...prev, threshold: value }))
-                    }
-                    style={{ width: '100%' }}
-                  />
+                {/* Threshold Section */}
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px', position: 'relative' }}>
+                    <Tooltip title="Set the similarity threshold for image matching.">
+                        <InfoCircleOutlined
+                            style={{
+                                position: 'absolute',
+                                top: '10px',
+                                right: '10px',
+                                cursor: 'pointer',
+                                color: '#1890ff',
+                                fontSize: '16px'
+                            }}
+                        />
+                    </Tooltip>
+                    <h3>Threshold: <span style={{ fontWeight: 'normal' }}>{tempSettings.threshold}</span></h3>
+                    <Slider
+                        min={-1}
+                        max={1}
+                        step={0.01}
+                        value={typeof tempSettings.threshold === 'number' ? tempSettings.threshold : 0}
+                        onChange={(value) => setTempSettings((prev) => ({ ...prev, threshold: value }))}
+                        style={{ width: '100%' }}
+                    />
                 </div>
 
-                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                {/* Select Device Section */}
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px', position: 'relative' }}>
+                    <Tooltip title="Choose between CPU or GPU for processing.">
+                        <InfoCircleOutlined
+                            style={{
+                                position: 'absolute',
+                                top: '10px',
+                                right: '10px',
+                                cursor: 'pointer',
+                                color: '#1890ff',
+                                fontSize: '16px'
+                            }}
+                        />
+                    </Tooltip>
                     <h3>Select Device</h3>
                     <Radio.Group
-                        onChange={(e) => setTempSettings(prev => ({...prev, selectedDevice: e.target.value}))}
+                        onChange={(e) => setTempSettings(prev => ({ ...prev, selectedDevice: e.target.value }))}
                         value={tempSettings.selectedDevice}
                     >
                         <Radio value="cpu">CPU</Radio>
@@ -493,18 +553,31 @@ function App() {
                     </Radio.Group>
                 </div>
 
-
-                <div style={{border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px'}}>
+                {/* Download Folder Name Section */}
+                <div style={{ border: '1px solid #ccc', padding: '10px', borderRadius: '8px', marginBottom: '16px', position: 'relative' }}>
+                    <Tooltip title="Enter the name of the folder you will download.">
+                        <InfoCircleOutlined
+                            style={{
+                                position: 'absolute',
+                                top: '10px',
+                                right: '10px',
+                                cursor: 'pointer',
+                                color: '#1890ff',
+                                fontSize: '16px'
+                            }}
+                        />
+                    </Tooltip>
                     <h3>Download Folder Name</h3>
                     <Input
                         placeholder="Enter folder name"
                         value={tempSettings.folderName}
                         onChange={handleFolderNameChange}
-                        style={{width: '100%'}}
+                        style={{ width: '100%' }}
                     />
                 </div>
 
-                <div style={{marginTop: '20px'}}>
+                {/* Save Settings Button */}
+                <div style={{ marginTop: '20px' }}>
                     <Button type="primary" onClick={handleSaveSettings}>
                         Save Settings
                     </Button>
