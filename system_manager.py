@@ -12,7 +12,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 def system_manager(query_text, faiss_model, working_folder, k , selected_device="cuda", threshold=0):
-
+# def system_manager(query_text, faiss_model, working_folder, k , selected_device="cuda", threshold=0, format="jpg"):
+    
     # Step 1: Initialize ConfigManager and update settings.json
 
 
@@ -47,6 +48,13 @@ def system_manager(query_text, faiss_model, working_folder, k , selected_device=
     # Change the file extension from .npy to .jpg
     jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
 
+    #if format == "png":
+    #    jpg_paths = [os.path.splitext(path)[0] + '.png' for path in paths]
+    #elif format == "jpeg":
+    #    jpg_paths = [os.path.splitext(path)[0] + '.jpeg' for path in paths]
+    #else:
+    #    jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
+    
     # Step 6: Load and return the images from the results
     result_images = {}
     for index in indexes[0]:
@@ -63,6 +71,7 @@ def system_manager(query_text, faiss_model, working_folder, k , selected_device=
         # Convert the image to base64
         buffered = BytesIO()
         image.save(buffered, format="JPEG")  # Save image to BytesIO buffer
+        # image.save(buffered, format=format.upper())
         img_str = base64.b64encode(buffered.getvalue()).decode('utf-8')  # Encode to base64
         
         # Add to dictionary
