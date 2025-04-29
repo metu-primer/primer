@@ -46,19 +46,27 @@ def system_manager(query_text, faiss_model, working_folder, k , selected_device=
     distances, indexes, suggestion = query_manager.find_similars(query_text, k, threshold)
 
     # Change the file extension from .npy to .jpg
-    jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
+    # === NEW: build a map from basename → actual image filename ===
+    EXTS = ['.jpg', '.jpeg', '.png', '.bmp', '.gif', '.tiff']
+    image_map = {
+        os.path.splitext(fn)[0]: fn
+        for fn in os.listdir(working_folder)
+        if os.path.splitext(fn)[1].lower() in EXTS
+    }
+    # For each embedding filename, look up the actual image file
+    img_files = []
+    for emb in paths:
+        base = os.path.splitext(emb)[0]
+        img_files.append(image_map.get(base))
 
-    #if format == "png":
-    #    jpg_paths = [os.path.splitext(path)[0] + '.png' for path in paths]
-    #elif format == "jpeg":
-    #    jpg_paths = [os.path.splitext(path)[0] + '.jpeg' for path in paths]
-    #else:
-    #    jpg_paths = [os.path.splitext(path)[0] + '.jpg' for path in paths]
-    
-    # Step 6: Load and return the images from the results
+    # Step 6: Load and return the images using the correct extensions
     result_images = {}
     for index in indexes[0]:
-        image_path = jpg_paths[index]
+        image_path = img_files[index]
+        if image_path is None:
+            logger.warning(f"No image file found for embedding '{paths[index]}'")
+            continue
+
         full_path = os.path.join(working_folder, image_path)
         print(full_path)
     
