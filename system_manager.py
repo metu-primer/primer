@@ -12,11 +12,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 def system_manager(query_text, faiss_model, working_folder, k , selected_device="cuda", threshold=0):
-# def system_manager(query_text, faiss_model, working_folder, k , selected_device="cuda", threshold=0, format="jpg"):
     
     # Step 1: Initialize ConfigManager and update settings.json
-
-
     config_manager = ConfigManager()
     config_manager.set_image_path(working_folder)
     
