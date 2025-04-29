@@ -7,3 +7,5 @@ tqdm
 faiss-cpu
 nltk
 textblob
+Flask
+flask-cors      
