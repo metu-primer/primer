@@ -1,152 +1,170 @@
 # Image Search with Text Prompt
 
-This is a React-based frontend application that allows users to input a text prompt and receive relevant images from a backend service. The app can display the images, and users can also download them as a ZIP file.
+This repository includes both the **frontend (React)** and **backend (Flask/Python)** components of an image search application powered by text prompts. Users can search for images using natural language and retrieve results based on FAISS similarity matching.
 
 ---
 
-## Table of Contents
-1. [Features](#features)  
-2. [Prerequisites](#prerequisites)  
-3. [Installation](#installation)
-4. [Starting the Application](#starting-the-application)  
-5. [Usage](#usage)  
-6. [Dependencies](#dependencies)
-7. [Function Flow](#function-flow)  
-8. [Managers Overview](#managers-overview) 
----
+## 📦 Project Structure
 
-## Features
-
-- Text-based image search with configurable settings  
-- URL management with local storage for quick access  
-- Selection of different indexes for image retrieval  
-- Display and download images returned from the backend as a ZIP file  
+```
+primerUI/
+├── frontend/     # React UI application
+├── app.py        # Flask backend entry point
+├── config/       # Configuration files
+├── managers/     # Core logic (embedding, querying, etc.)
+├── test/         # Backend test scripts
+└── requirements.txt
+```
 
 ---
 
-## Prerequisites
+## ⚙️ Installation
 
-- Node.js and npm
-- Python 3.x
-- Flask (for the backend)
-- Required Python packages: Flask, `requests`, etc. (see `app.py` for details)
+### UI Setup (Frontend)
+
+```bash
+# Clone the repository
+git clone https://github.com/metu-primer/primerUI.git
+cd primerUI
+
+# Install frontend dependencies
+npm install
+```
+
+### Backend Setup (Python)
+
+```bash
+# Create and activate virtual environment (optional but recommended)
+python -m venv venv
+# On Windows:
+venv\Scripts\activate
+# On macOS/Linux:
+source venv/bin/activate
+
+# Install backend dependencies
+pip install -r requirements.txt
+```
 
 ---
 
-## Installation
+## 🚀 Starting the Application
 
-1. **Clone the repository**
+### 1. Start the Backend Server
 
-   ```bash
-   git clone https://github.com/blisgard/resim_duzenleme/tree/ui/ui
-   
-2. **Install frontend dependencies**
-   ```bash
-   npm install
-3. **Install backend dependencies**
-  Navigate to the backend directory (where app.py is located), then create and activate a virtual environment, and install dependencies.
-  
-  python -m venv venv
-  source venv/bin/activate  # On Windows, use `venv\Scripts\activate`
-  pip install -r requirements.txt
+Run the backend server:
 
----
-
-## Starting the Application
-1. **Start the backend server**
-Run the Flask server in the backend directory.
-
+```bash
 python app.py
-This should start a server on http://127.0.0.1:5000.
+```
 
-2. **Start the frontend development server**
-In the frontend directory, run:
+This will start the Flask backend on `http://127.0.0.1:5000`.
+
+### 2. Start the Frontend React App
+
+In the project root (where `package.json` is):
+
+```bash
 npm start
-This will start the React app on http://localhost:3000.
+```
+
+This will open the React application at `http://localhost:3000`.
 
 ---
 
-## Usage
-1. **Enter a Search Query**
-In the input field, type your search prompt.
-2. **Configure Settings**
-Click the Settings button (gear icon) to open a modal where you can:
-Select the index for image retrieval.
-Specify the number of images to retrieve.
-Enter or select a URL.
-3. **Run the search**
-Click the Search button to send your query to the backend. Results will be displayed as images below the button.
-4. **Download Images**
-You can download all returned images as a ZIP file by clicking the Download All as Zip button.
+## 🧠 Usage Guide
 
+### Step 1: Enter Search Query
 
---- 
+Type your desired search phrase in the input field on the homepage.
 
-## Dependencies
-1. **Frontend**
-React
-Ant Design
-Axios
-JSZip
-FileSaver.js
-2. **Backend**
-diagrams
-clip
-torch
-numpy
-Pillow
-tqdm
-faiss-cpu
+### Step 2: Configure Settings
+
+Click on the **Settings** icon to configure:
+
+* FAISS index type (e.g., IndexIVFPQ, IndexFlatL2)
+* Number of images to display
+* Input folder or URL
+* Threshold value
+* Whether to use CPU or GPU
+
+### Step 3: Run Search
+
+Click the **Search** button. The query will be sent to the backend and matching images will appear below.
+
+### Step 4: Download Results
+
+Click **Download All as Zip** to save retrieved images locally.
 
 ---
-## Function Flow
 
-The `system_manager` function is responsible for coordinating the operations of three primary managers: `ConfigManager`, `PhotoManager`, and `QueryManager`. Here is the step-by-step process of how these managers interact:
+## 📦 Dependencies
 
-1. **ConfigManager**:  
-   The process begins with initializing the `ConfigManager`. This manager handles the system's configuration settings. It sets the path to the image directory and updates the FAISS model being used. If the FAISS model is invalid, it raises an exception.
+### Frontend
 
-2. **PhotoManager**:  
-   After the configuration is set, the `PhotoManager` is initialized. This manager is responsible for processing the images in the directory. First, it updates the image embeddings by scanning the images and calculating their feature vectors. These embeddings are later used in the similarity search. The embeddings are stored as a NumPy array and associated with the image paths.
+* React
+* Ant Design
+* Axios
+* JSZip
+* FileSaver.js
 
-3. **QueryManager**:  
-   Next, the `QueryManager` is initialized with the FAISS model and image embeddings. This manager is in charge of performing the similarity search based on the input query text. It queries the FAISS index to find the `k` most similar images, returning the distances and indexes of the best matches.
+### Backend
 
-4. **Image Retrieval and Conversion**:  
-   Finally, the system uses the indexes returned by the `QueryManager` to load the corresponding images. The images are then converted into base64 format for easy transfer or display. If an image is in the RGBA mode, it is converted to RGB before processing.
+* Flask
+* faiss-cpu
+* clip
+* numpy
+* Pillow
+* tqdm
+* diagrams
 
-## Managers Overview
+---
 
-### 1. `ConfigManager`
-   - **Purpose**: Manages system configurations such as setting image paths and FAISS model.
-   - **Key Functions**:
-     - `set_image_path()`: Sets the path to the image directory.
-     - `set_faiss_model()`: Sets the FAISS model for similarity search.
+## 🔄 Function Flow
 
-### 2. `PhotoManager`
-   - **Purpose**: Handles image processing, including updating embeddings and fetching image data.
-   - **Key Functions**:
-     - `update_embeddings()`: Updates the image embeddings from the specified folder.
-     - `get_embeddings()`: Fetches the stored embeddings and image paths.
+The `system_manager` function in `system_manager.py` handles the high-level process:
 
-### 3. `QueryManager`
-   - **Purpose**: Performs the similarity search on the image embeddings using the FAISS model.
-   - **Key Functions**:
-     - `find_similars()`: Finds the `k` most similar images based on the input query.
+1. **ConfigManager**
 
-## Example Usage
+   * Loads system settings, image folder path, FAISS index.
 
-To use the system, provide a query text, the FAISS model, the directory containing the images, and the number of similar images (`k`) to retrieve.
+2. **PhotoManager**
+
+   * Reads all images in the folder.
+   * Generates and stores embeddings.
+
+3. **QueryManager**
+
+   * Takes user text query.
+   * Finds similar images using FAISS index.
+
+4. **Returns**
+
+   * Matched image paths in base64 format to the frontend.
+
+---
+
+## 🧩 Example Backend Usage
 
 ```python
-query_text = "a query text"
+query_text = "a dog playing frisbee"
 faiss_model = "IndexFlatL2"
-working_folder = "/home/username/images"
+working_folder = "/path/to/images"
 k = 5
+
+from system_manager import system_manager
 result_images = system_manager(query_text, faiss_model, working_folder, k)
 for img in result_images:
-    img.show()  # To display the images
+    img.show()
+```
 
+---
 
+## 📝 Notes
 
+* Ensure that the image folder is populated before searching.
+* Model selection and indexing must be consistent with uploaded embeddings.
+* CPU usage is default; switch to GPU only if it's supported and available.
 
+---
+
+For questions or contributions, feel free to contact the maintainers or open a pull request.
