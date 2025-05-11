@@ -1,0 +1,23 @@
+# backend/docker-compose.yml
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: primer-backend-image
+    container_name: primer-backend
+    ports:
+      - "5001:5000"
+    volumes:
+      - ./:/app
+      - ../images:/app/test/test_images
+    environment:
+      - FLASK_ENV=development
+    networks:
+      - primer-network
+
+networks:
+  primer-network:
+    external: true
