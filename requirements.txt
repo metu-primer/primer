@@ -1,5 +1,5 @@
 diagrams
-clip
+git+https://github.com/openai/CLIP.git
 torch
 numpy
 Pillow
