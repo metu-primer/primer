@@ -1,3 +1,8 @@
+# Copyright © 2025 Alperen Ovak and contributors
+# This file is part of the Image Search Engine project.
+# Licensed under the Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
+# https://creativecommons.org/licenses/by-nc/4.0/
+
 import clip
 import torch
 import numpy as np

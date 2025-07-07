@@ -1,3 +1,8 @@
+# Copyright © 2025 Alperen Ovak and contributors
+# This file is part of the Image Search Engine project.
+# Licensed under the Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)
+# https://creativecommons.org/licenses/by-nc/4.0/
+
 from flask import Flask, request, jsonify
 import logging
 from system_manager import system_manager
