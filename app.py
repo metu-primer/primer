@@ -23,53 +23,74 @@ config_manager = ConfigManager()
 @app.route('/predict', methods=['POST'])
 def predict():
     data = request.get_json()
+    errors = []
 
-    query = data.get('query')
-    selected_index = data.get('selectedIndex')
-    url_list = data.get('url')
-    k = data.get('k')
-    selected_device = data.get('selectedDevice')
-    threshold = data.get('threshold')
+    try:
 
-    # Log received parameters
-    logger.info(f"Query: {query}")
-    logger.info(f"Selected Index: {selected_index}")
-    logger.info(f"URL List: {url_list}")
-    logger.info(f"k: {k}")
-    logger.info(f"Selected Device: {selected_device}")
-    logger.info(f"Threshold: {threshold}")
+        query = data.get('query')
+        selected_index = data.get('selectedIndex')
+        url_list = data.get('url')
+        k = data.get('k')
+        selected_device = data.get('selectedDevice')
+        threshold = data.get('threshold')
 
-    # Ensure URL is formatted correctly
-    def clean_path(path):
-        return path.replace("\\\\", "\\")
+        # Log received parameters
+        logger.info(f"Query: {query}")
+        logger.info(f"Selected Index: {selected_index}")
+        logger.info(f"URL List: {url_list}")
+        logger.info(f"k: {k}")
+        logger.info(f"Selected Device: {selected_device}")
+        logger.info(f"Threshold: {threshold}")
 
-    if url_list:
-        url_list = clean_path(url_list[0])
+        # Ensure URL is formatted correctly
+        def clean_path(path):
+            return path.replace("\\\\", "\\")
 
-    # Call the system manager function
-    images, suggestion = system_manager(query, selected_index, url_list, k, selected_device, threshold)
+        if url_list:
+            try:
+                url_list = clean_path(url_list[0])
+            except Exception as e:
+                errors.append(f"URL cleaning failed: {str(e)}")
+        
+        # Call the system manager function
+        try:
+            images, suggestion = system_manager(query, selected_index, url_list, k, selected_device, threshold)
+        except Exception as e:
+            errors.append(f"System manager failed: {str(e)}")
+            images, suggestion = {}, query  # fallback response
 
-    # Save settings for future requests
-    config_manager.set_last_settings(query, selected_index, k, selected_device, threshold)
+        
 
-    # Convert images dictionary for response
-    image_list = [{"name": name, "data": data} for name, data in images.items()]
+        # Save settings for future requests
+        config_manager.set_last_settings(query, selected_index, k, selected_device, threshold)
 
-    return jsonify({
-        "images": image_list,
-        "selected_index": selected_index,
-        "url": url_list,
-        "query": suggestion,
-        "k": k,
-        "selectedDevice": selected_device,
-        "threshold": threshold,
-    })
+        # Convert images dictionary for response
+        image_list = [{"name": name, "data": data} for name, data in images.items()]
+
+        return jsonify({
+            "images": image_list,
+            "selected_index": selected_index,
+            "url": url_list,
+            "query": suggestion,
+            "k": k,
+            "selectedDevice": selected_device,
+            "threshold": threshold,
+            "warnings": errors 
+        }), 200
+    
+    except Exception as e:
+        logger.error(f"Unexpected error: {str(e)}", exc_info=True)
+        return jsonify({"error": "Internal Server Error", "message": str(e)}), 500
 
 @app.route('/settings', methods=['GET'])
 def get_settings():
-    """Endpoint to get the last used settings"""
-    return jsonify(config_manager.get_last_settings()), 200  # Explicit 200 OK
-
+    try:
+        """Endpoint to get the last used settings"""
+        return jsonify(config_manager.get_last_settings()), 200  # Explicit 200 OK
+    except Exception as e:
+        logger.error(f"Error retrieving settings: {str(e)}", exc_info=True)
+        return jsonify({"error": "Internal Server Error", "message": str(e)}), 500
+    
 @app.route('/settings', methods=['POST'])
 def set_settings():
     """Endpoint to update the last used settings"""
