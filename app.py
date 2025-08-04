@@ -62,7 +62,7 @@ def predict():
         
 
         # Save settings for future requests
-        config_manager.set_last_settings(query, selected_index, k, selected_device, threshold)
+        config_manager.set_last_settings(selected_index, query, k, selected_device, threshold)
 
         # Convert images dictionary for response
         image_list = [{"name": name, "data": data} for name, data in images.items()]

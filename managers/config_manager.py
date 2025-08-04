@@ -8,7 +8,7 @@ import os
 import json
 
 class ConfigManager:
-    def __init__(self, config_path='../config/settings.json'):
+    def __init__(self, config_path='./config/settings.json'):
         self.config_path = config_path
         self.config_dir = os.path.dirname(config_path)
         self.config = self.load_config()
@@ -36,7 +36,7 @@ class ConfigManager:
     def default_config(self):
         """Return the default configuration dictionary."""
         return {
-            "selectedIndex": None, #
+            "selectedIndex": "IndexFlatL2", #
             "url": None, #
             "k": 5, #
             "selectedDevice": "CPU", #

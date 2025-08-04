@@ -1,9 +1,11 @@
 {
-    "image_path": "/home/username/Downloads/",
-    "recent_paths": [
-        null,
-        "/test",
-        null
+    "selectedIndex": "IndexFlatL2",
+    "url": "dsadsad",
+    "k": 1,
+    "selectedDevice": "cpu",
+    "threshold": 0.5,
+    "savedUrls": [
+        "/Users/ovak/Documents/dev/PRIMER/primer1/test/test_images"
     ],
-    "faiss_model": "IndexIVFPQ"
+    "image_path": "/Users/ovak/Documents/dev/PRIMER/primer1/test/test_images"
 }
