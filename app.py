@@ -9,11 +9,18 @@ import logging
 from system_manager import system_manager
 from flask_cors import CORS
 from managers.config_manager import ConfigManager
+import queue
+import threading
+import tkinter as tk
+from tkinter import filedialog
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-# Initialize Flask app
+# Queues for communicating between Flask and Tkinter
+request_queue = queue.Queue()
+response_queue = queue.Queue()
+
 app = Flask(__name__)
 CORS(app)
 
@@ -117,5 +124,28 @@ def set_settings():
     except Exception as e:
         return jsonify({"error": str(e)}), 500  # Internal Server Error
 
-if __name__ == '__main__':
-    app.run(host="0.0.0.0", port=5050, debug=True)
+
+@app.route("/select-folder", methods=["GET"])
+def select_folder():
+    request_queue.put(True)
+    folder_path = response_queue.get()
+    return jsonify({"path": folder_path})
+
+def flask_loop():
+    app.run(
+        host="0.0.0.0",
+        port=5050,
+        debug=False,        # No debug mode in thread
+        use_reloader=False  # Disable reloader (avoids signal handler)
+    )
+if __name__ == "__main__":
+    # Start Flask in background
+    threading.Thread(target=flask_loop, daemon=True).start()
+
+    # Tkinter stays in main thread
+    root = tk.Tk()
+    root.withdraw()
+    while True:
+        _ = request_queue.get()
+        folder = filedialog.askdirectory()
+        response_queue.put(folder if folder else None)
