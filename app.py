@@ -40,6 +40,7 @@ def predict():
         k = data.get('k')
         selected_device = data.get('selectedDevice')
         threshold = data.get('threshold')
+        language = data.get('language')
 
         # Log received parameters
         logger.info(f"Query: {query}")
@@ -48,6 +49,7 @@ def predict():
         logger.info(f"k: {k}")
         logger.info(f"Selected Device: {selected_device}")
         logger.info(f"Threshold: {threshold}")
+        logger.info(f"Language: {language}")
 
         # Ensure URL is formatted correctly
         def clean_path(path):
@@ -69,7 +71,7 @@ def predict():
         
 
         # Save settings for future requests
-        config_manager.set_last_settings(selected_index, query, k, selected_device, threshold)
+        config_manager.set_last_settings(selected_index, query, k, selected_device, threshold, language)
 
         # Convert images dictionary for response
         image_list = [{"name": name, "data": data} for name, data in images.items()]
@@ -116,7 +118,8 @@ def set_settings():
             url=data['url'],
             k=data['k'],
             selected_device=data['selectedDevice'],
-            threshold=data['threshold']
+            threshold=data['threshold'],
+            language=data['language']
         )
 
         return jsonify({"message": "Settings updated successfully"}), 200  # Success

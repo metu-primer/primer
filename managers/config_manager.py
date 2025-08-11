@@ -42,6 +42,7 @@ class ConfigManager:
             "selectedDevice": "CPU", #
             "threshold": 0.5, #
             "savedUrls": [],
+            "language": "en"
         }
 
     # Methods for existing configurations
@@ -76,11 +77,12 @@ class ConfigManager:
             "selectedDevice": self.config.get("selectedDevice"),
             "threshold": self.config.get("threshold"),
             "savedUrls": self.config.get("savedUrls"),
+            "language": self.config.get("language"),
         }
 
-    
-    
-    def set_last_settings(self, selected_index, url, k, selected_device, threshold):
+
+
+    def set_last_settings(self, selected_index, url, k, selected_device, threshold, language):
 
         def update_saved_urls(url, saved_urls, max_length=10):
             if(url in saved_urls):
@@ -103,6 +105,7 @@ class ConfigManager:
             "selectedDevice": selected_device,
             "threshold": threshold,
             "savedUrls": saved_urls,
+            "language": language
         })
         self.save_config()
 
