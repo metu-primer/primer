@@ -1,189 +1,169 @@
-# Image Search with Text Prompt
+# Image Search Backend (Flask + FAISS + CLIP)
 
-This repository includes both the **frontend (React)** and **backend (Flask/Python)** components of an image search application powered by text prompts. Users can search for images using natural language and retrieve results based on FAISS similarity matching.
-
----
-
-## 📦 Project Structure
-
-```
-primerUI/
-├── frontend/     # React UI application
-├── app.py        # Flask backend entry point
-├── config/       # Configuration files
-├── managers/     # Core logic (embedding, querying, etc.)
-├── test/         # Backend test scripts
-└── requirements.txt
-```
+This backend provides a REST API for searching images using natural language queries. It leverages OpenAI's CLIP model for embedding images and text, and FAISS for efficient similarity search. The backend is designed to be used with a React frontend, but can also be accessed directly via HTTP requests.
 
 ---
 
-## ⚙️ Installation
+## Project Structure
 
-### UI Setup (Frontend)
-
-```bash
-# Clone the repository
-git clone https://github.com/metu-primer/primerUI.git
-cd primerUI
-
-# Install frontend dependencies
-npm install
+```
+app.py                # Flask API entry point
+system_manager.py     # Orchestrates the search pipeline
+managers/
+  config_manager.py   # Handles configuration and settings
+  photo_manager.py    # Manages image embeddings
+  query_manager_2.py  # Handles text queries and FAISS search
+config/
+  settings.json       # Stores last-used settings
+data/                 # Image and embedding storage
+test/                 # Test images and embeddings
+requirements.txt      # Python dependencies
+Dockerfile            # Docker build file
+docker-compose.yaml   # Docker Compose setup
 ```
 
-### Backend Setup (Python)
+---
+
+## Logic Overview
+
+### 1. Configuration Management
+
+- `ConfigManager` loads and saves system settings (index type, image folder, device, etc.) in `config/settings.json`.
+- Settings are updated on each search and can be retrieved or set via API endpoints.
+
+### 2. Image Embedding
+
+- `PhotoManager` scans the image directory recursively.
+- For each image, it generates a CLIP embedding and saves it as a `.npy` file next to the image.
+- Embeddings are updated automatically when new images are added or removed.
+
+### 3. Query Processing
+
+- `QueryManager` loads all image embeddings.
+- Receives a text query, cleans and spellchecks it, and encodes it using CLIP.
+- Uses FAISS to find the most similar image embeddings based on the selected index type and threshold.
+- Returns the top-k matching images.
+
+### 4. System Orchestration
+
+- `system_manager` (in `system_manager.py`) coordinates the above managers:
+  1. Loads settings and image folder.
+  2. Ensures embeddings are up-to-date.
+  3. Runs the query and retrieves results.
+  4. Returns images (as base64) and suggestions to the frontend.
+
+### 5. API Endpoints
+
+- `/predict` (POST): Main search endpoint. Accepts query, index type, folder, k, device, and threshold. Returns matching images and suggestions.
+- `/settings` (GET/POST): Get or update last-used settings.
+- `/select-folder` (GET): (Optional) Opens a folder dialog via Tkinter for selecting the image directory (used in desktop mode).
+
+---
+
+## Setup & Installation
+
+### 1. Clone the Repository
 
 ```bash
-# Create and activate virtual environment (optional but recommended)
+git clone https://github.com/metu-primer/primer.git
+cd primer
+```
+
+### 2. Python Environment
+
+It is recommended to use a virtual environment:
+
+```bash
 python -m venv venv
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-source venv/bin/activate
+source venv/bin/activate  # On macOS/Linux
+# venv\Scripts\activate   # On Windows
+```
 
-# Install backend dependencies
+### 3. Install Dependencies
+
+```bash
+pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+### 4. (Optional) Download Test Images
+
+Place your images in the `data/` directory or specify another folder when running the backend.
+
 ---
 
-## 🚀 Starting the Application
+## Running the Backend
 
-### 1. Start the Backend Server
-
-Run the backend server:
+### Directly (Recommended for Development)
 
 ```bash
 python app.py
 ```
 
-This will start the Flask backend on `http://127.0.0.1:5000`.
+- The Flask server will start at `http://127.0.0.1:5050` (or as configured).
+- API endpoints are now available for the frontend or direct use.
 
-### 2. Start the Frontend React App
+### With Docker
 
-In the project root (where `package.json` is):
+Build and run using Docker Compose:
 
 ```bash
-npm start
+docker-compose up --build
 ```
 
-This will open the React application at `http://localhost:3000`.
+- The backend will be available at `http://localhost:5050`.
+- The `data/` directory is mounted for persistent storage.
 
 ---
 
-## 🧠 Usage Guide
+## Usage
 
-### Step 1: Enter Search Query
+### Search Request Example
 
-Type your desired search phrase in the input field on the homepage.
+Send a POST request to `/predict` with JSON:
 
-### Step 2: Configure Settings
-
-Click on the **Settings** icon to configure:
-
-* FAISS index type (e.g., IndexIVFPQ, IndexFlatL2)
-* Number of images to display
-* Input folder or URL
-* Threshold value
-* Whether to use CPU or GPU
-
-### Step 3: Run Search
-
-Click the **Search** button. The query will be sent to the backend and matching images will appear below.
-
-### Step 4: Download Results
-
-Click **Download All as Zip** to save retrieved images locally.
-
----
-
-## 📦 Dependencies
-
-### Frontend
-
-* React
-* Ant Design
-* Axios
-* JSZip
-* FileSaver.js
-
-### Backend
-
-* Flask
-* faiss-cpu
-* clip
-* numpy
-* Pillow
-* tqdm
-* diagrams
-
----
-
-## 🔄 Function Flow
-
-The `system_manager` function in `system_manager.py` handles the high-level process:
-
-1. **ConfigManager**
-
-   * Loads system settings, image folder path, FAISS index.
-
-2. **PhotoManager**
-
-   * Reads all images in the folder.
-   * Generates and stores embeddings.
-
-3. **QueryManager**
-
-   * Takes user text query.
-   * Finds similar images using FAISS index.
-
-4. **Returns**
-
-   * Matched image paths in base64 format to the frontend.
-
----
-
-## 🧩 Example Backend Usage
-
-```python
-query_text = "a dog playing frisbee"
-faiss_model = "IndexFlatL2"
-working_folder = "/path/to/images"
-k = 5
-
-from system_manager import system_manager
-result_images = system_manager(query_text, faiss_model, working_folder, k)
-for img in result_images:
-    img.show()
+```json
+{
+   "k": 2,
+   "query": "your query",
+   "selectedDevice" : "cpu",
+   "selectedIndex" :"IndexFlatL2",
+   "threshold" : 0.13,
+   "url" : ["yourpath"]
+}
 ```
 
+- Returns a list of matching images (base64-encoded), the used settings, and any warnings.
+
+### Settings
+
+- Settings are automatically saved after each search by config manager.
+- You can retrieve or update them via the `/settings` endpoint.
+
 ---
 
+## Key Points
 
-## 📄 License
+- **Embeddings**: Each image gets a `.npy` embedding file. Embeddings are updated automatically.
+- **Index Types**: Supports FAISS `IndexFlatL2`, `IndexIVFPQ`, and `IndexIVFFlat`.
+- **Device**: Can run on CPU or GPU (if available and selected).
+- **Threshold**: Controls similarity filtering.
+- **Persistent Settings**: Last-used settings are saved and reused.
+
+---
+
+## Troubleshooting
+
+- Ensure the image directory is populated before searching.
+- If using GPU, make sure PyTorch and CUDA are properly installed.
+- For Docker, ensure the `data/` directory is mounted and accessible.
+
+---
+
+## License
 
 This project is licensed under the [Creative Commons Attribution-NonCommercial 4.0 International License](https://creativecommons.org/licenses/by-nc/4.0/).
 
-You are free to:
-- Share — copy and redistribute the material in any medium or format
-- Adapt — remix, transform, and build upon the material
-
-Under the following terms:
-- **Attribution** — You must give appropriate credit, provide a link to the license, and indicate if changes were made.
-- **NonCommercial** — You may not use the material for commercial purposes.
-
-© 2025 primer
-
-[![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc/4.0/)
-
 ---
 
-## 📝 Notes
-
-* Ensure that the image folder is populated before searching.
-* Model selection and indexing must be consistent with uploaded embeddings.
-* CPU usage is default; switch to GPU only if it's supported and available.
-
----
-
-For questions or contributions, feel free to contact the maintainers or open a pull request.
+For questions or contributions, please contact the maintainers or open a pull request.
