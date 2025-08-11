@@ -81,18 +81,20 @@ class ConfigManager:
     
     
     def set_last_settings(self, selected_index, url, k, selected_device, threshold):
-        """Update the last used settings and save them."""
 
-        def update_saved_urls(url,saved_urls):
+        def update_saved_urls(url, saved_urls, max_length=10):
             if(url in saved_urls):
                 saved_urls.remove(url)
-    
             saved_urls = [url] + saved_urls
-    
+
+            # Keep only up to max_length items
+            if len(saved_urls) > max_length:
+                saved_urls = saved_urls[:max_length]
+
             return saved_urls
 
         # Prepend the URL to the savedUrls list
-        saved_urls = update_saved_urls(url,self.config.get("savedUrls", []))
+        saved_urls = update_saved_urls(url, self.config.get("savedUrls", []))
 
         self.config.update({
             "selectedIndex": selected_index,
@@ -100,7 +102,7 @@ class ConfigManager:
             "k": k,
             "selectedDevice": selected_device,
             "threshold": threshold,
-            "savedUrls":saved_urls,
+            "savedUrls": saved_urls,
         })
         self.save_config()
 
