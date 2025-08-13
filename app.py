@@ -13,6 +13,7 @@ import queue
 import threading
 import tkinter as tk
 from tkinter import filedialog
+from googletrans import Translator
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -26,6 +27,9 @@ CORS(app)
 
 # Initialize ConfigManager
 config_manager = ConfigManager()
+
+# Initialize Google Translator
+translator = Translator()
 
 @app.route('/predict', methods=['POST'])
 def predict():
@@ -50,6 +54,17 @@ def predict():
         logger.info(f"Selected Device: {selected_device}")
         logger.info(f"Threshold: {threshold}")
         logger.info(f"Language: {language}")
+
+        # Detect language and translate if not English
+        try:
+            detected_lang = translator.detect(query).lang
+            logger.info(f"Detected language: {detected_lang}")
+            if detected_lang != 'en':
+                translated = translator.translate(query, src=detected_lang, dest='en').text
+                logger.info(f"Translated Query: {translated}")
+                query = translated
+        except Exception as e:
+            errors.append(f"Translation failed: {str(e)}")
 
         # Ensure URL is formatted correctly
         def clean_path(path):
