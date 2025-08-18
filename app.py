@@ -170,5 +170,13 @@ if __name__ == "__main__":
     root.withdraw()
     while True:
         _ = request_queue.get()
+
+        # Create a temporary top-level window to act as parent
+        root.attributes('-topmost', True)
+        root.update() 
+        
         folder = filedialog.askdirectory()
+
+        root.attributes('-topmost', False)
+
         response_queue.put(folder if folder else None)
