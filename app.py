@@ -83,6 +83,11 @@ def predict():
             errors.append(f"System manager failed: {str(e)}")
             images, suggestion = {}, query  # fallback response
 
+
+        if detected_lang != 'en' and suggestion != "":
+            translated = translator.translate(suggestion, src='en', dest=detected_lang)
+            suggestion = translated.text
+            logger.info(f"Translated suggestion: {suggestion}")
         
 
         # Save settings for future requests
