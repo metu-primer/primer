@@ -133,17 +133,56 @@ def predict():
             """Convert local path to Docker container path if running in Docker"""
             print(f"[PATH DEBUG] Original path: {path}")
             print(f"[PATH DEBUG] Docker environment: {DOCKER_ENV}")
+            print(f"[PATH DEBUG] Operating system: {os.name}")
             
             if DOCKER_ENV and path:
                 import os.path
                 import re
+                import platform
                 
-                # Convert /Users/username/... to /app/host_home/...
-                if path.startswith('/Users/'):
-                    # Use regex to remove /Users/username and replace with /app/host_home
-                    # Pattern: /Users/[username]/rest_of_path -> /app/host_home/rest_of_path
-                    container_path = re.sub(r'^/Users/[^/]+/', '/app/host_home/', path)
-                    print(f"[PATH DEBUG] Converted path from {path} to {container_path}")
+                # Get current operating system
+                current_os = platform.system().lower()
+                print(f"[PATH DEBUG] Platform system: {current_os}")
+                
+                # Normalize path separators for cross-platform compatibility
+                normalized_path = path.replace('\\', '/')
+                print(f"[PATH DEBUG] Normalized path: {normalized_path}")
+                
+                container_path = None
+                
+                if current_os == 'darwin':  # macOS
+                    if normalized_path.startswith('/Users/'):
+                        # Convert /Users/username/... to /app/host_home/...
+                        container_path = re.sub(r'^/Users/[^/]+/', '/app/host_home/', normalized_path)
+                        print(f"[PATH DEBUG] macOS: Converted {normalized_path} to {container_path}")
+                
+                elif current_os == 'linux':  # Linux
+                    if normalized_path.startswith('/home/'):
+                        # Convert /home/username/... to /app/host_home/...
+                        container_path = re.sub(r'^/home/[^/]+/', '/app/host_home/', normalized_path)
+                        print(f"[PATH DEBUG] Linux: Converted {normalized_path} to {container_path}")
+                    elif normalized_path.startswith('/root/'):
+                        # Convert /root/... to /app/host_home/...  
+                        container_path = normalized_path.replace('/root/', '/app/host_home/')
+                        print(f"[PATH DEBUG] Linux (root): Converted {normalized_path} to {container_path}")
+                    elif normalized_path.startswith('/'):
+                        # For absolute Linux paths, try to map them relative to host_home
+                        # This handles cases where the path might be mounted differently
+                        print(f"[PATH DEBUG] Linux: Absolute path {normalized_path}, checking if accessible in container")
+                        # Try the path as-is first, then check if it exists in container
+                        if os.path.exists(normalized_path):
+                            container_path = normalized_path
+                        elif os.path.exists(f"/app/host_home{normalized_path}"):
+                            container_path = f"/app/host_home{normalized_path}"
+                
+                elif current_os == 'windows':  # Windows
+                    # Handle Windows paths like C:\Users\username\... or C:/Users/username/...
+                    if re.match(r'^[A-Za-z]:[/\\]Users[/\\]', normalized_path):
+                        # Convert C:/Users/username/... to /app/host_home/...
+                        container_path = re.sub(r'^[A-Za-z]:[/\\]Users[/\\][^/\\]+[/\\]?', '/app/host_home/', normalized_path)
+                        print(f"[PATH DEBUG] Windows: Converted {normalized_path} to {container_path}")
+                
+                if container_path:
                     logger.info(f"Converted path from {path} to {container_path}")
                     
                     # Validate that the path exists in container
@@ -156,7 +195,7 @@ def predict():
                         if os.path.exists(parent_dir):
                             try:
                                 contents = os.listdir(parent_dir)
-                                print(f"[PATH DEBUG] Parent directory contents: {contents}")
+                                print(f"[PATH DEBUG] Parent directory contents: {contents[:10]}...")  # Limit output
                             except Exception as e:
                                 print(f"[PATH DEBUG] Error listing parent directory: {e}")
                         return path  # Return original path as fallback
@@ -165,8 +204,8 @@ def predict():
                     
                     return container_path
                 else:
-                    print(f"[PATH DEBUG] Path {path} doesn't start with /Users/, using as-is")
-                    logger.info(f"Path {path} doesn't start with /Users/, using as-is")
+                    print(f"[PATH DEBUG] Path {normalized_path} doesn't match expected user directory patterns")
+                    logger.info(f"Path {normalized_path} doesn't match expected patterns, using as-is")
             else:
                 print(f"[PATH DEBUG] Not in Docker environment or no path provided")
             return path

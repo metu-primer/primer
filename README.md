@@ -125,11 +125,32 @@ python app.py
 Build and run using Docker Compose:
 
 ```bash
+# Universal (works on most platforms)
 docker-compose up --build
+
+# Platform-specific (if needed)
+docker-compose -f docker-compose.windows.yaml up --build  # Windows
+docker-compose -f docker-compose.linux.yaml up --build    # Linux
 ```
 
 - The backend will be available at `http://localhost:5050`.
-- The `data/` directory is mounted for persistent storage.
+- Your home directory is automatically mounted for cross-platform access.
+- **Path Support**: The Docker container automatically handles paths for:
+  - **macOS**: `/Users/username/folder` → `/app/host_home/folder`  
+  - **Linux**: `/home/username/folder` → `/app/host_home/folder`
+  - **Windows**: `C:\Users\username\folder` → `/app/host_home/folder`
+
+**Docker Path Examples:**
+```json
+// macOS
+{"url": ["/Users/ovak/Pictures/my-images"]}
+
+// Linux  
+{"url": ["/home/ovak/Pictures/my-images"]}
+
+// Windows (use forward slashes in JSON)
+{"url": ["C:/Users/ovak/Pictures/my-images"]}
+```
 
 ---
 
@@ -192,6 +213,25 @@ python -m textblob.download_corpora
 - If using GPU, make sure PyTorch and CUDA are properly installed.
 - For Docker, ensure the `data/` directory is mounted and accessible.
 - Make sure your image folder path is correct and accessible.
+
+#### Docker Cross-Platform Issues
+
+**Path Not Found in Container:**
+- On **Windows**: Use forward slashes in JSON: `C:/Users/...` instead of `C:\Users\...`
+- On **Linux**: Ensure the path is under your home directory (`/home/username/...`)
+- On **macOS**: Ensure the path is under `/Users/username/...`
+
+**Docker Compose Issues:**
+- If default `docker-compose.yaml` doesn't work, try platform-specific versions:
+  - Windows: `docker-compose -f docker-compose.windows.yaml up --build`
+  - Linux: `docker-compose -f docker-compose.linux.yaml up --build`
+
+**Permissions Issues (Linux):**
+- If you get permission errors, ensure your user has Docker permissions:
+  ```bash
+  sudo usermod -aG docker $USER
+  # Then log out and back in
+  ```
 
 ---
 
