@@ -81,9 +81,26 @@ source venv/bin/activate  # On macOS/Linux
 
 ### 3. Install Dependencies
 
+**Option A: Automated Setup (Recommended)**
+```bash
+python setup.py
+```
+This script will automatically:
+- Install all Python dependencies
+- Download required NLTK data
+- Download TextBlob corpora
+- Verify the installation
+
+**Option B: Manual Setup**
 ```bash
 pip install --upgrade pip
 pip install -r requirements.txt
+
+# Download NLTK data
+python -c "import nltk; nltk.download('punkt'); nltk.download('brown')"
+
+# Download TextBlob corpora
+python -m textblob.download_corpora
 ```
 
 ### 4. (Optional) Download Test Images
@@ -154,9 +171,27 @@ Send a POST request to `/predict` with JSON:
 
 ## Troubleshooting
 
+### Common Issues
+
+#### NLTK/TextBlob Data Missing
+If you see errors like "missing some required data for this feature":
+
+**Quick Fix:**
+```bash
+python setup.py
+```
+
+**Manual Fix:**
+```bash
+python -c "import nltk; nltk.download('punkt'); nltk.download('brown')"
+python -m textblob.download_corpora
+```
+
+#### Other Issues
 - Ensure the image directory is populated before searching.
 - If using GPU, make sure PyTorch and CUDA are properly installed.
 - For Docker, ensure the `data/` directory is mounted and accessible.
+- Make sure your image folder path is correct and accessible.
 
 ---
 
