@@ -8,14 +8,18 @@ services:
     ports:
       - "5050:5000"
     volumes:
-      - ./:/app
       - ../data:/app/data
+      # Cross-platform home directory mounting
+      # On macOS/Linux: ~ expands to user home
+      # On Windows: ~ expands to C:\Users\username
+      - ~:/app/host_home  # Mount user's home directory for flexible access
     environment:
       - FLASK_ENV=development
       - DATA_DIR=/app/data
+      - DOCKER_ENV=true
     networks:
       - primer-network
 
 networks:
   primer-network:
-    external: true
+    driver: bridge

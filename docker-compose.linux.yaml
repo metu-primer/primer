@@ -1,0 +1,24 @@
+# Linux-specific Docker Compose configuration
+services:
+  backend:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: primer-backend-image
+    container_name: primer-backend
+    ports:
+      - "5050:5000"
+    volumes:
+      - ../data:/app/data
+      # Linux: Mount user's home directory (~ expands properly on Linux)
+      - ~:/app/host_home
+    environment:
+      - FLASK_ENV=development
+      - DATA_DIR=/app/data
+      - DOCKER_ENV=true
+    networks:
+      - primer-network
+
+networks:
+  primer-network:
+    driver: bridge
