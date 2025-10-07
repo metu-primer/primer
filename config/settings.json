@@ -1,11 +1,15 @@
 {
     "selectedIndex": "IndexFlatL2",
-    "url": "dsadsad",
-    "k": 1,
-    "selectedDevice": "cpu",
+    "url": "bird",
+    "k": 3,
+    "selectedDevice": "gpu",
     "threshold": 0.5,
     "savedUrls": [
-        "/Users/ovak/Documents/dev/PRIMER/primer1/test/test_images"
+        "bird",
+        "C:/Users/ahmet/OneDrive/Masa\u00fcst\u00fc/fotikler",
+        "C:/Users/ahmet/OneDrive/Masa\u00fcst\u00fc/fotikler"
     ],
-    "image_path": "/Users/ovak/Documents/dev/PRIMER/primer1/test/test_images"
+    "image_path": "C:/Users/ahmet/OneDrive/Masa\u00fcst\u00fc/fotikler",
+    "language": null,
+    "faiss_model": "IndexFlatL2"
 }
