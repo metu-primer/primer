@@ -1,13 +1,20 @@
 {
     "selectedIndex": "IndexFlatL2",
-    "url": "bird",
-    "k": 3,
-    "selectedDevice": "gpu",
-    "threshold": 0.5,
+    "url": "flying airplane",
+    "k": 5,
+    "selectedDevice": "cpu",
+    "threshold": 0,
     "savedUrls": [
-        "bird",
-        "C:/Users/ahmet/OneDrive/Masa\u00fcst\u00fc/fotikler",
-        "C:/Users/ahmet/OneDrive/Masa\u00fcst\u00fc/fotikler"
+        "flying airplane",
+        "girl",
+        "smiling",
+        "a girl",
+        "a man looking",
+        "a main looking",
+        "person",
+        "smiling man",
+        "some guy smiling",
+        "children playing"
     ],
     "image_path": "C:/Users/ahmet/OneDrive/Masa\u00fcst\u00fc/fotikler",
     "language": null,

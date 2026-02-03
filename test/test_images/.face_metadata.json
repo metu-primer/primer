@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "target_faces": [
+    "some guy"
+  ],
+  "threshold": 0.4,
+  "images": {
+    "148284.jpg": [
+      "some guy"
+    ]
+  }
+}

@@ -44,7 +44,7 @@ def ensure_nltk_data():
     try:
         import nltk
         import ssl
-        
+
         # Handle SSL certificate issues on some systems
         try:
             _create_unverified_https_context = ssl._create_unverified_context
@@ -52,20 +52,20 @@ def ensure_nltk_data():
             pass
         else:
             ssl._create_default_https_context = _create_unverified_https_context
-        
+
         # Check and download required data
         try:
             nltk.data.find('tokenizers/punkt')
         except LookupError:
             logger.info("Downloading NLTK punkt tokenizer...")
             nltk.download('punkt', quiet=True)
-        
+
         try:
             nltk.data.find('corpora/brown')
         except LookupError:
             logger.info("Downloading NLTK brown corpus...")
             nltk.download('brown', quiet=True)
-            
+
         # Download TextBlob corpora if needed
         try:
             from textblob import TextBlob
@@ -75,9 +75,9 @@ def ensure_nltk_data():
             if "missing some required data" in str(e).lower():
                 logger.info("Downloading TextBlob corpora...")
                 import subprocess
-                subprocess.run(['python', '-m', 'textblob.download_corpora'], 
+                subprocess.run(['python', '-m', 'textblob.download_corpora'],
                              capture_output=True, text=True)
-                
+
     except Exception as e:
         logger.warning(f"Could not ensure NLTK data availability: {e}")
 
@@ -96,6 +96,22 @@ config_manager = ConfigManager()
 
 # Initialize Google Translator
 translator = Translator()
+
+
+# ==================== Face Manager (Lazy Loaded) ====================
+
+_face_manager = None
+
+def get_face_manager():
+    """Lazy load face manager on first use"""
+    global _face_manager
+    if _face_manager is None:
+        from managers.face_manager import FaceManager
+        _face_manager = FaceManager()
+    return _face_manager
+
+
+# ==================== Main Prediction Endpoint ====================
 
 @app.route('/predict', methods=['POST'])
 def predict():
@@ -206,6 +222,7 @@ def predict():
         selected_device = data.get('selectedDevice')
         threshold = data.get('threshold')
         language = data.get('language')
+        face_filter = data.get('faceFilter')  # NEW: optional face filter
 
         logger.info(f"Query: {query}")
         logger.info(f"Selected Index: {selected_index}")
@@ -214,6 +231,7 @@ def predict():
         logger.info(f"Selected Device: {selected_device}")
         logger.info(f"Threshold: {threshold}")
         logger.info(f"Language: {language}")
+        logger.info(f"Face Filter: {face_filter}")
 
         # ---- Language handling (sync-safe). We do NOT call async detect(). ----
         try:
@@ -254,18 +272,17 @@ def predict():
         except Exception as e:
             errors.append(f"URL processing failed: {str(e)}")
 
-        # ---- Call system_manager POSITIONALLY (no keyword args) ----
+        # ---- Call system_manager with optional face filter ----
         try:
             print("Calling system_manager...")
-            # system_manager expected signature:
-            #   system_manager(query, selected_index, url, k, selected_device, threshold)
             images, suggestion = system_manager(
                 query,
                 selected_index,
                 url_path,
                 k,
                 selected_device,
-                threshold
+                threshold,
+                face_filter  # NEW parameter
             )
         except Exception as e:
             errors.append(f"System manager failed: {str(e)}")
@@ -320,6 +337,9 @@ def predict():
         logger.error(f"Unexpected error: {str(e)}", exc_info=True)
         return jsonify({"error": "Internal Server Error", "message": str(e)}), 500
 
+
+# ==================== Settings Endpoints ====================
+
 @app.route('/settings', methods=['GET'])
 def get_settings():
     try:
@@ -328,7 +348,7 @@ def get_settings():
     except Exception as e:
         logger.error(f"Error retrieving settings: {str(e)}", exc_info=True)
         return jsonify({"error": "Internal Server Error", "message": str(e)}), 500
-    
+
 @app.route('/settings', methods=['POST'])
 def set_settings():
     """Endpoint to update the last used settings"""
@@ -360,7 +380,7 @@ def set_settings():
 @app.route("/select-folder", methods=["GET", "POST"])
 def select_folder():
     """Only used for local development with tkinter"""
-    print("hey")
+    #print("hey")
     if TKINTER_AVAILABLE and not DOCKER_ENV:
         request_queue.put(True)
         folder_path = response_queue.get()
@@ -370,6 +390,248 @@ def select_folder():
             "error": "Folder selection not available in Docker mode. Please provide the folder path directly in your search request."
         }), 400
 
+
+# ==================== Face Recognition Endpoints ====================
+
+@app.route('/face/known-faces', methods=['GET'])
+def get_known_faces():
+    """Get list of registered face names"""
+    try:
+        face_manager = get_face_manager()
+        faces = face_manager.get_known_face_names()
+        return jsonify({
+            "success": True,
+            "faces": faces,
+            "count": len(faces)
+        }), 200
+    except Exception as e:
+        logger.error(f"Error getting known faces: {str(e)}", exc_info=True)
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+@app.route('/face/register', methods=['POST'])
+def register_face():
+    """Register a new face from uploaded image"""
+    try:
+        data = request.get_json() or {}
+
+        name = data.get('name')
+        image_base64 = data.get('imageBase64')
+        image_path = data.get('imagePath')
+
+        if not name:
+            return jsonify({
+                "success": False,
+                "error": "Name is required"
+            }), 400
+
+        face_manager = get_face_manager()
+
+        if image_base64:
+            # Decode base64 image
+            import base64
+            import cv2
+            import numpy as np
+
+            # Remove data URL prefix if present
+            if ',' in image_base64:
+                image_base64 = image_base64.split(',')[1]
+
+            try:
+                image_data = base64.b64decode(image_base64)
+                nparr = np.frombuffer(image_data, np.uint8)
+                image_array = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+
+                if image_array is None:
+                    return jsonify({
+                        "success": False,
+                        "error": "Could not decode image. Please try a different image format (JPG/PNG)."
+                    }), 400
+
+                logger.info(f"Decoded image shape: {image_array.shape}")
+            except Exception as decode_error:
+                logger.error(f"Image decode error: {decode_error}")
+                return jsonify({
+                    "success": False,
+                    "error": f"Image decode failed: {str(decode_error)}"
+                }), 400
+
+            success, message = face_manager.register_face(name, image_array=image_array)
+        elif image_path:
+            success, message = face_manager.register_face(name, image_path=image_path)
+        else:
+            return jsonify({
+                "success": False,
+                "error": "Either imageBase64 or imagePath is required"
+            }), 400
+
+        return jsonify({
+            "success": success,
+            "message": message
+        }), 200 if success else 400
+
+    except Exception as e:
+        logger.error(f"Error registering face: {str(e)}", exc_info=True)
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+@app.route('/face/delete', methods=['POST'])
+def delete_face():
+    """Delete a registered face"""
+    try:
+        data = request.get_json() or {}
+        name = data.get('name')
+
+        if not name:
+            return jsonify({
+                "success": False,
+                "error": "Name is required"
+            }), 400
+
+        face_manager = get_face_manager()
+        success = face_manager.delete_face(name)
+
+        return jsonify({
+            "success": success,
+            "message": f"Deleted {name}" if success else f"Face '{name}' not found"
+        }), 200 if success else 404
+
+    except Exception as e:
+        logger.error(f"Error deleting face: {str(e)}", exc_info=True)
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+@app.route('/face/scan', methods=['POST'])
+def scan_folder_for_faces():
+    """
+    Scan a folder for faces and save metadata.
+
+    This is the NEW metadata-based approach:
+    - Scans all images in the folder
+    - Identifies which registered faces appear in which images
+    - Saves results to .face_metadata.json in the folder
+    - Does NOT copy images anywhere
+
+    Request body:
+    {
+        "folder": "/path/to/images",
+        "targetFaces": ["person1", "person2"],  // optional, defaults to all known faces
+        "threshold": 0.4  // optional
+    }
+    """
+    try:
+        data = request.get_json() or {}
+
+        folder = data.get('folder')
+        target_faces = data.get('targetFaces')
+        threshold = data.get('threshold')
+
+        if not folder:
+            return jsonify({
+                "success": False,
+                "error": "folder is required"
+            }), 400
+
+        if not os.path.exists(folder):
+            return jsonify({
+                "success": False,
+                "error": f"Folder does not exist: {folder}"
+            }), 400
+
+        face_manager = get_face_manager()
+
+        # If no target faces specified, use all known faces
+        if not target_faces:
+            target_faces = face_manager.get_known_face_names()
+
+        if not target_faces:
+            return jsonify({
+                "success": False,
+                "error": "No faces to search for. Register faces first or specify targetFaces."
+            }), 400
+
+        logger.info(f"Scanning folder for faces: {folder}, targets: {target_faces}")
+
+        results = face_manager.scan_folder(
+            folder_path=folder,
+            target_faces=target_faces,
+            threshold=threshold
+        )
+
+        return jsonify({
+            "success": results["success"],
+            "scanned": results["scanned"],
+            "matched": results["matched"],
+            "breakdown": results["breakdown"],
+            "metadataPath": results.get("metadata_path", ""),
+            "errors": results.get("errors", [])
+        }), 200
+
+    except Exception as e:
+        logger.error(f"Error scanning folder: {str(e)}", exc_info=True)
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+@app.route('/face/metadata', methods=['GET'])
+def get_folder_metadata():
+    """
+    Get face metadata for a folder.
+
+    Query params:
+    - folder: Path to the folder
+    """
+    try:
+        folder = request.args.get('folder')
+
+        if not folder:
+            return jsonify({
+                "success": False,
+                "error": "folder query parameter is required"
+            }), 400
+
+        face_manager = get_face_manager()
+
+        if not face_manager.has_metadata(folder):
+            return jsonify({
+                "success": True,
+                "hasMetadata": False,
+                "faces": [],
+                "message": "No face metadata found. Run /face/scan first."
+            }), 200
+
+        # Get available faces in the folder
+        available_faces = face_manager.get_available_faces_in_folder(folder)
+
+        return jsonify({
+            "success": True,
+            "hasMetadata": True,
+            "faces": available_faces,
+            "count": len(available_faces)
+        }), 200
+
+    except Exception as e:
+        logger.error(f"Error getting metadata: {str(e)}", exc_info=True)
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+# ==================== End Face Recognition Endpoints ====================
+
+
 def flask_loop():
     app.run(
         host="0.0.0.0",
@@ -377,12 +639,14 @@ def flask_loop():
         debug=False,        # No debug mode in thread
         use_reloader=False  # Disable reloader (avoids signal handler)
     )
+
+
 if __name__ == "__main__":
     # Print current working directory and environment info
     print(f"Current working directory: {os.getcwd()}")
     print(f"Docker environment: {DOCKER_ENV}")
     print(f"Tkinter available: {TKINTER_AVAILABLE}")
-    
+
     # List contents of current directory for debugging
     print("Contents of current directory:")
     try:
@@ -390,7 +654,7 @@ if __name__ == "__main__":
             print(f"  - {item}")
     except Exception as e:
         print(f"  Error listing directory: {e}")
-    
+
     # Check if mounted directory exists (for Docker)
     if DOCKER_ENV:
         mount_path = "/app/host_home"
@@ -404,7 +668,7 @@ if __name__ == "__main__":
                 print(f"  Error listing mount directory: {e}")
         else:
             print("Mount path does not exist!")
-    
+
     if TKINTER_AVAILABLE and not DOCKER_ENV:
         # Local environment with GUI: Start Flask in background thread
         threading.Thread(target=flask_loop, daemon=True).start()
